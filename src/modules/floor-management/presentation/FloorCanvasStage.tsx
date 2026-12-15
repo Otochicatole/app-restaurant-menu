@@ -193,27 +193,63 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     .map((table) => table.id)
     .sort()
     .join(",");
+  const hasInPrepTables = inPrepIdsKey.length > 0;
+  const hasReadyBadges = liveTables.some(
+    (table) =>
+      table.active &&
+      table.state !== "unavailable" &&
+      (table.state === "ready" || Boolean(table.readyQuantity && table.readyQuantity > 0)) &&
+      Boolean(table.readyQuantity && table.readyQuantity > 0),
+  );
   useEffect(() => {
-    if (!inPrepIdsKey || typeof window === "undefined") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-    const ids = inPrepIdsKey.split(",");
+    if ((!hasInPrepTables && !hasReadyBadges) || typeof window === "undefined") return;
+    const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    const inPrepPeriod = reducedMotion ? 3200 : 1800;
+    const readyPeriod = reducedMotion ? 2800 : 1500;
     let rafId = 0;
     let startMs: number | null = null;
+    type AnimatedNode = {
+      opacity?: (value: number) => void;
+      scaleX?: (value: number) => void;
+      scaleY?: (value: number) => void;
+    };
     const tick = (now: number) => {
       if (startMs === null) startMs = now;
-      const stageNode = stage.current;
-      const layerNode = layer.current as unknown as { batchDraw?: () => void } | null;
-      if (stageNode && typeof layerNode?.batchDraw === "function") {
-        // Gentle 2.4s cosine breathing opacity (0.06..0.40) so labels stay crisp
-        const phase = ((now - startMs) % 2400) / 2400;
-        const opacity = 0.23 - 0.17 * Math.cos(phase * Math.PI * 2);
+      const layerNode = layer.current as unknown as {
+        find?: (selector: string) => AnimatedNode[];
+        batchDraw?: () => void;
+      } | null;
+      if (typeof layerNode?.find === "function" && typeof layerNode.batchDraw === "function") {
         let updated = false;
-        for (const id of ids) {
-          const pulseNode = stageNode.findOne(`#floor-table-pulse-${id}`) as unknown as { opacity?: (value: number) => void } | undefined;
-          if (typeof pulseNode?.opacity === "function") {
-            pulseNode.opacity(opacity);
-            updated = true;
+        if (hasInPrepTables) {
+          const phase = ((now - startMs) % inPrepPeriod) / inPrepPeriod;
+          const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+          const pulseOpacity = 0.06 + wave * 0.38;
+          const haloOpacity = 0.08 + wave * 0.47;
+          const pulses = layerNode.find(".floor-table-pulse");
+          const halos = layerNode.find(".floor-table-halo");
+          for (const node of pulses) node.opacity?.(pulseOpacity);
+          for (const node of halos) node.opacity?.(haloOpacity);
+          if (pulses.length > 0 || halos.length > 0) updated = true;
+        }
+        if (hasReadyBadges) {
+          const readyPhase = ((now - startMs) % readyPeriod) / readyPeriod;
+          const eased = 1 - (1 - readyPhase) * (1 - readyPhase);
+          const pingScale = 1 + eased * 1.15;
+          const pingOpacity = (1 - eased) * 0.65;
+          const badgeScale = 1 + 0.12 * Math.sin(readyPhase * Math.PI) ** 2;
+          const readyPings = layerNode.find(".floor-table-ready-ping");
+          const readyBadges = layerNode.find(".floor-table-ready-badge");
+          for (const node of readyPings) {
+            node.opacity?.(pingOpacity);
+            node.scaleX?.(pingScale);
+            node.scaleY?.(pingScale);
           }
+          for (const node of readyBadges) {
+            node.scaleX?.(badgeScale);
+            node.scaleY?.(badgeScale);
+          }
+          if (readyPings.length > 0 || readyBadges.length > 0) updated = true;
         }
         if (updated) layerNode.batchDraw();
       }
@@ -221,7 +257,7 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [inPrepIdsKey]);
+  }, [hasInPrepTables, hasReadyBadges]);
 
   const touchGeometry = (event: Konva.KonvaEventObject<TouchEvent>) => {
     const [a, b] = Array.from(event.evt.touches);
@@ -611,11 +647,16 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
         </Group>
       ))}
     </Group>
+    {isInPrep && (
+      table.shape === "CIRCLE"
+        ? <Circle id={`floor-table-halo-${table.id}`} name="floor-table-halo" radius={table.width / 2 + 2} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} />
+        : <Rect id={`floor-table-halo-${table.id}`} name="floor-table-halo" x={-table.width / 2 - 2} y={-table.height / 2 - 2} width={table.width + 4} height={table.height + 4} cornerRadius={8} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} />
+    )}
     {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={6} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} />}
     {isInPrep && (
       table.shape === "CIRCLE"
-        ? <Circle id={`floor-table-pulse-${table.id}`} radius={Math.max(1, table.width / 2 - 1)} fill="#fdba74" opacity={0.18} listening={false} />
-        : <Rect id={`floor-table-pulse-${table.id}`} x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={5} fill="#fdba74" opacity={0.18} listening={false} />
+        ? <Circle id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" radius={Math.max(1, table.width / 2 - 1)} fill="#fb923c" opacity={0.22} listening={false} />
+        : <Rect id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={5} fill="#fb923c" opacity={0.22} listening={false} />
     )}
     <Group rotation={-table.rotation} listening={false}>
       {showThreeLines ? (
@@ -631,7 +672,8 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
         </>
       )}
       {ready && Boolean(table.readyQuantity && table.readyQuantity > 0) && (
-        <Group id={`floor-table-ready-badge-${table.id}`} x={readyBadgePosition.x} y={readyBadgePosition.y}>
+        <Group id={`floor-table-ready-badge-${table.id}`} name="floor-table-ready-badge" x={readyBadgePosition.x} y={readyBadgePosition.y}>
+          <Circle id={`floor-table-ready-ping-${table.id}`} name="floor-table-ready-ping" radius={10} fill="#22c55e" opacity={0.45} listening={false} />
           <Circle radius={10} fill="#15803d" stroke="#ffffff" strokeWidth={1.5} />
           <Text x={-10} y={-5} width={20} align="center" text={String(table.readyQuantity)} fontSize={10} fontStyle="bold" fill="#ffffff" />
         </Group>

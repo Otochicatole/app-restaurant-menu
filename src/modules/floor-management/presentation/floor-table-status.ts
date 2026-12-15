@@ -84,7 +84,7 @@ export const tableStateVisuals: Record<
   in_prep: {
     label: "Preparando",
     shortLabel: "Prep.",
-    fill: "#ffedd5",
+    fill: "#fff7ed",
     stroke: "#ea580c",
     ink: "#9a3412",
     badgeClass: "border-orange-300 bg-orange-100 text-orange-950",
@@ -100,7 +100,7 @@ export const tableStateVisuals: Record<
     ink: "#14532d",
     badgeClass: "border-emerald-400 bg-emerald-100 text-emerald-950",
     chipClass: "bg-emerald-100 text-emerald-900",
-    dotClass: "bg-emerald-600",
+    dotClass: "bg-emerald-600 animate-pulse",
     rowClass: "border-emerald-400 bg-emerald-50/75 hover:border-emerald-500 hover:bg-emerald-100/75",
   },
   served: {

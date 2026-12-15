@@ -1022,12 +1022,18 @@ function FloorBoardContent({
               <span className="hidden sm:inline">Cocina</span>
               {(kitchenTickets.length > 0 || kitchenReadyCount > 0) && (
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     kitchenReadyCount > 0
                       ? "bg-emerald-700 text-white"
                       : "bg-[#eef4f6] text-[var(--floor-ink,#173642)]"
                   }`}
                 >
+                  {kitchenReadyCount > 0 && (
+                    <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-200 opacity-85" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+                    </span>
+                  )}
                   {kitchenReadyCount > 0
                     ? `${kitchenReadyCount} ${kitchenReadyCount === 1 ? "listo" : "listos"}`
                     : kitchenTickets.length}

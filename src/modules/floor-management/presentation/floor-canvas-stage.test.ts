@@ -1159,7 +1159,7 @@ describe("floor viewport dragging", () => {
 
     expect(canvas.rects.get("floor-table-shape-occupied")).toMatchObject({ fill: "#dbeff5", stroke: "#0e7490", strokeWidth: 2 });
     expect(canvas.rects.get("floor-table-shape-ready")).toMatchObject({ fill: "#bbf7d0", stroke: "#16a34a", strokeWidth: 2 });
-    expect(canvas.groups.get("floor-table-ready-badge-ready")).toMatchObject({ x: 36, y: -36 });
+    expect(canvas.groups.get("floor-table-ready-badge-ready")).toMatchObject({ name: "floor-table-ready-badge", x: 36, y: -36 });
   });
 
   it("renders a distinct color and gentle background pulse overlay when a table is in preparation", () => {
@@ -1174,9 +1174,11 @@ describe("floor viewport dragging", () => {
       onZoomChange: vi.fn(),
     }));
 
-    expect(canvas.rects.get("floor-table-shape-inprep")).toMatchObject({ fill: "#ffedd5", stroke: "#ea580c", strokeWidth: 2 });
-    expect(canvas.rects.get("floor-table-pulse-inprep")).toMatchObject({ fill: "#fdba74", listening: false });
+    expect(canvas.rects.get("floor-table-shape-inprep")).toMatchObject({ fill: "#fff7ed", stroke: "#ea580c", strokeWidth: 2 });
+    expect(canvas.rects.get("floor-table-pulse-inprep")).toMatchObject({ name: "floor-table-pulse", fill: "#fb923c", listening: false });
+    expect(canvas.rects.get("floor-table-halo-inprep")).toMatchObject({ name: "floor-table-halo", stroke: "#f97316", listening: false });
     expect(canvas.rects.get("floor-table-pulse-occupied")).toBeUndefined();
+    expect(canvas.rects.get("floor-table-halo-occupied")).toBeUndefined();
   });
 
   it("renders top-down chairs around each table and hides chairs blocked by touching neighbors", () => {

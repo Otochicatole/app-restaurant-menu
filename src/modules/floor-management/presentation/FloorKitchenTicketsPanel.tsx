@@ -198,8 +198,11 @@ export function FloorKitchenTicketsPanel({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-bold text-[var(--floor-ink,#173642)]">Cocina y barra</h2>
           {readyLineCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 tabular-nums">
-              <CheckCheck size={12} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 tabular-nums">
+              <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+              </span>
               {readyLineCount} para retirar
             </span>
           )}
