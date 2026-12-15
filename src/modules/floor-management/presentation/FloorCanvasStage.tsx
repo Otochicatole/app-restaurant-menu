@@ -193,19 +193,24 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     .map((table) => table.id)
     .sort()
     .join(",");
+  const readyIdsKey = liveTables
+    .filter(
+      (table) =>
+        table.active &&
+        table.state !== "unavailable" &&
+        (table.state === "ready" || Boolean(table.readyQuantity && table.readyQuantity > 0)) &&
+        Boolean(table.readyQuantity && table.readyQuantity > 0),
+    )
+    .map((table) => table.id)
+    .sort()
+    .join(",");
   const hasInPrepTables = inPrepIdsKey.length > 0;
-  const hasReadyBadges = liveTables.some(
-    (table) =>
-      table.active &&
-      table.state !== "unavailable" &&
-      (table.state === "ready" || Boolean(table.readyQuantity && table.readyQuantity > 0)) &&
-      Boolean(table.readyQuantity && table.readyQuantity > 0),
-  );
+  const hasReadyBadges = readyIdsKey.length > 0;
   useEffect(() => {
     if ((!hasInPrepTables && !hasReadyBadges) || typeof window === "undefined") return;
     const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-    const inPrepPeriod = reducedMotion ? 3200 : 1800;
-    const readyPeriod = reducedMotion ? 2800 : 1500;
+    const inPrepPeriod = reducedMotion ? 3400 : 2200;
+    const readyPeriod = reducedMotion ? 3400 : 2000;
     let rafId = 0;
     let startMs: number | null = null;
     type AnimatedNode = {
@@ -213,51 +218,77 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
       scaleX?: (value: number) => void;
       scaleY?: (value: number) => void;
     };
+    type AnimatedLayer = {
+      find?: (selector: string) => AnimatedNode[];
+      drawScene?: () => void;
+      batchDraw?: () => void;
+    };
+    let cachedPulses: AnimatedNode[] | null = null;
+    let cachedHalos: AnimatedNode[] | null = null;
+    let cachedReadyPings1: AnimatedNode[] | null = null;
+    let cachedReadyPings2: AnimatedNode[] | null = null;
+    let cachedReadyBadges: AnimatedNode[] | null = null;
+
+    const applyRipple = (nodes: AnimatedNode[], t: number) => {
+      const fadeIn = Math.min(1, t / 0.15);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      const fadeOut = Math.pow(1 - t, 1.8);
+      const scale = 1 + easeOut * 1.15;
+      const opacity = 0.62 * fadeIn * fadeOut;
+      for (const node of nodes) {
+        node.opacity?.(opacity);
+        node.scaleX?.(scale);
+        node.scaleY?.(scale);
+      }
+    };
+
     const tick = (now: number) => {
       if (startMs === null) startMs = now;
-      const layerNode = layer.current as unknown as {
-        find?: (selector: string) => AnimatedNode[];
-        batchDraw?: () => void;
-      } | null;
-      if (typeof layerNode?.find === "function" && typeof layerNode.batchDraw === "function") {
+      const layerNode = layer.current as unknown as AnimatedLayer | null;
+      if (typeof layerNode?.find === "function") {
+        if (cachedPulses === null) {
+          cachedPulses = hasInPrepTables ? layerNode.find(".floor-table-pulse") : [];
+          cachedHalos = hasInPrepTables ? layerNode.find(".floor-table-halo") : [];
+          cachedReadyPings1 = hasReadyBadges ? layerNode.find(".floor-table-ready-ping") : [];
+          cachedReadyPings2 = hasReadyBadges ? layerNode.find(".floor-table-ready-ping-2") : [];
+          cachedReadyBadges = hasReadyBadges ? layerNode.find(".floor-table-ready-badge") : [];
+        }
         let updated = false;
-        if (hasInPrepTables) {
+        if (hasInPrepTables && (cachedPulses.length > 0 || (cachedHalos?.length ?? 0) > 0)) {
           const phase = ((now - startMs) % inPrepPeriod) / inPrepPeriod;
           const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
-          const pulseOpacity = 0.06 + wave * 0.38;
-          const haloOpacity = 0.08 + wave * 0.47;
-          const pulses = layerNode.find(".floor-table-pulse");
-          const halos = layerNode.find(".floor-table-halo");
-          for (const node of pulses) node.opacity?.(pulseOpacity);
-          for (const node of halos) node.opacity?.(haloOpacity);
-          if (pulses.length > 0 || halos.length > 0) updated = true;
+          const pulseOpacity = 0.06 + wave * 0.36;
+          const haloOpacity = 0.08 + wave * 0.44;
+          for (const node of cachedPulses) node.opacity?.(pulseOpacity);
+          for (const node of cachedHalos ?? []) node.opacity?.(haloOpacity);
+          updated = true;
         }
-        if (hasReadyBadges) {
+        if (
+          hasReadyBadges &&
+          ((cachedReadyPings1?.length ?? 0) > 0 ||
+            (cachedReadyPings2?.length ?? 0) > 0 ||
+            (cachedReadyBadges?.length ?? 0) > 0)
+        ) {
           const readyPhase = ((now - startMs) % readyPeriod) / readyPeriod;
-          const eased = 1 - (1 - readyPhase) * (1 - readyPhase);
-          const pingScale = 1 + eased * 1.15;
-          const pingOpacity = (1 - eased) * 0.65;
-          const badgeScale = 1 + 0.12 * Math.sin(readyPhase * Math.PI) ** 2;
-          const readyPings = layerNode.find(".floor-table-ready-ping");
-          const readyBadges = layerNode.find(".floor-table-ready-badge");
-          for (const node of readyPings) {
-            node.opacity?.(pingOpacity);
-            node.scaleX?.(pingScale);
-            node.scaleY?.(pingScale);
-          }
-          for (const node of readyBadges) {
+          applyRipple(cachedReadyPings1 ?? [], readyPhase);
+          applyRipple(cachedReadyPings2 ?? [], (readyPhase + 0.5) % 1);
+          const badgeScale = 1 + 0.08 * (0.5 - 0.5 * Math.cos(readyPhase * Math.PI * 2));
+          for (const node of cachedReadyBadges ?? []) {
             node.scaleX?.(badgeScale);
             node.scaleY?.(badgeScale);
           }
-          if (readyPings.length > 0 || readyBadges.length > 0) updated = true;
+          updated = true;
         }
-        if (updated) layerNode.batchDraw();
+        if (updated) {
+          if (typeof layerNode.drawScene === "function") layerNode.drawScene();
+          else layerNode.batchDraw?.();
+        }
       }
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [hasInPrepTables, hasReadyBadges]);
+  }, [hasInPrepTables, hasReadyBadges, inPrepIdsKey, readyIdsKey]);
 
   const touchGeometry = (event: Konva.KonvaEventObject<TouchEvent>) => {
     const [a, b] = Array.from(event.evt.touches);
@@ -649,14 +680,14 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
     </Group>
     {isInPrep && (
       table.shape === "CIRCLE"
-        ? <Circle id={`floor-table-halo-${table.id}`} name="floor-table-halo" radius={table.width / 2 + 2} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} />
-        : <Rect id={`floor-table-halo-${table.id}`} name="floor-table-halo" x={-table.width / 2 - 2} y={-table.height / 2 - 2} width={table.width + 4} height={table.height + 4} cornerRadius={8} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} />
+        ? <Circle id={`floor-table-halo-${table.id}`} name="floor-table-halo" radius={table.width / 2 + 2} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} perfectDrawEnabled={false} />
+        : <Rect id={`floor-table-halo-${table.id}`} name="floor-table-halo" x={-table.width / 2 - 2} y={-table.height / 2 - 2} width={table.width + 4} height={table.height + 4} cornerRadius={8} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} perfectDrawEnabled={false} />
     )}
     {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={6} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} />}
     {isInPrep && (
       table.shape === "CIRCLE"
-        ? <Circle id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" radius={Math.max(1, table.width / 2 - 1)} fill="#fb923c" opacity={0.22} listening={false} />
-        : <Rect id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={5} fill="#fb923c" opacity={0.22} listening={false} />
+        ? <Circle id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" radius={Math.max(1, table.width / 2 - 1)} fill="#fb923c" opacity={0.22} listening={false} perfectDrawEnabled={false} />
+        : <Rect id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={5} fill="#fb923c" opacity={0.22} listening={false} perfectDrawEnabled={false} />
     )}
     <Group rotation={-table.rotation} listening={false}>
       {showThreeLines ? (
@@ -673,7 +704,8 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
       )}
       {ready && Boolean(table.readyQuantity && table.readyQuantity > 0) && (
         <Group id={`floor-table-ready-badge-${table.id}`} name="floor-table-ready-badge" x={readyBadgePosition.x} y={readyBadgePosition.y}>
-          <Circle id={`floor-table-ready-ping-${table.id}`} name="floor-table-ready-ping" radius={10} fill="#22c55e" opacity={0.45} listening={false} />
+          <Circle id={`floor-table-ready-ping-${table.id}`} name="floor-table-ready-ping" radius={10} fill="rgba(34, 197, 94, 0.22)" stroke="#22c55e" strokeWidth={1.6} opacity={0} listening={false} perfectDrawEnabled={false} />
+          <Circle id={`floor-table-ready-ping-2-${table.id}`} name="floor-table-ready-ping-2" radius={10} fill="rgba(34, 197, 94, 0.22)" stroke="#22c55e" strokeWidth={1.6} opacity={0} listening={false} perfectDrawEnabled={false} />
           <Circle radius={10} fill="#15803d" stroke="#ffffff" strokeWidth={1.5} />
           <Text x={-10} y={-5} width={20} align="center" text={String(table.readyQuantity)} fontSize={10} fontStyle="bold" fill="#ffffff" />
         </Group>
