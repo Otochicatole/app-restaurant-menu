@@ -6,6 +6,8 @@ import { AdminModal } from "@/ui/admin/AdminUI";
 import {
   cashExpenseCategoryLabels,
   cashExpenseCategorySchema,
+  formatStayDuration,
+  formatVisibleReceiptNumber,
   type CashExpenseCategory,
   type CashExpensePaymentMethod,
   type ServiceAccountView,
@@ -242,7 +244,9 @@ export function CashCmsScreen({ restaurantId, restaurantName, timeZone, initialT
             ) : (
               <ul className="divide-y divide-zinc-100">
                 {visibleReceipts.map((receipt) => {
-                  const receiptRef = receipt.receiptNumber ?? receipt.tableLabels.join(", ");
+                  const visibleNumber = formatVisibleReceiptNumber(receipt.receiptNumber);
+                  const stayDuration = formatStayDuration(receipt.openedAt, receipt.closedAt);
+                  const receiptRef = visibleNumber ?? receipt.tableLabels.join(", ");
                   const flagged = receipt.hasAuditAlerts;
                   return (
                     <li
@@ -255,7 +259,7 @@ export function CashCmsScreen({ restaurantId, restaurantName, timeZone, initialT
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="break-words text-sm font-semibold text-zinc-950">
-                            {receipt.receiptNumber ?? "Cierre sin consumo"} · {receipt.tableLabels.join(", ")}
+                            {visibleNumber ?? ((receipt.totalCents ?? 0) === 0 ? "Cierre sin consumo" : "Comprobante")} · {receipt.tableLabels.join(", ")}
                           </p>
                           {receipt.payments.length > 1 && (
                             <span className="inline-flex items-center rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-900">
@@ -274,6 +278,7 @@ export function CashCmsScreen({ restaurantId, restaurantName, timeZone, initialT
                         <p className="mt-0.5 break-words text-xs text-zinc-600">
                           {receipt.businessDate && formatServiceDate(receipt.businessDate)}
                           {receipt.closedAt && ` · ${localTime.format(new Date(receipt.closedAt))}`}
+                          {stayDuration && ` · Permanencia ${stayDuration}`}
                           {" · "}
                           {receipt.roomName}
                           {" · "}

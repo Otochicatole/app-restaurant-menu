@@ -226,10 +226,10 @@ describe("fixed operational floor table interactions", () => {
 
     render(createElement(FloorBoardScreen, { restaurantId: "restaurant", restaurantName: "Bistró", readOnly: true, canManageWalkIns: true }));
     await waitFor(() => expect(api.board).toHaveBeenCalled());
-    await waitFor(() => expect((screen.getByRole("button", { name: "Atender mesa 2" })).getAttribute("data-state")).toBe("occupied"));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Atender mesa 2" })).getAttribute("data-state")).toBe("open_empty"));
 
     expect(screen.getByRole("button", { name: "Atender mesa 1" }).getAttribute("data-state")).toBe("available");
-    expect(screen.getByRole("button", { name: "Atender mesa 2" }).getAttribute("data-state")).toBe("occupied");
+    expect(screen.getByRole("button", { name: "Atender mesa 2" }).getAttribute("data-state")).toBe("open_empty");
     expect(screen.getByRole("button", { name: "Atender mesa 3" }).getAttribute("data-state")).toBe("reserved");
 
     const locations = JSON.parse(screen.getByTestId("canvas-locations").textContent!) as {
@@ -347,7 +347,7 @@ describe("fixed operational floor table interactions", () => {
 
     render(createElement(FloorBoardScreen, { restaurantId: "restaurant", restaurantName: "Bistró", readOnly: true, canManageWalkIns: true }));
     await waitFor(() => expect(api.board).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByRole("button", { name: "Atender mesa 2" }).getAttribute("data-state")).toBe("occupied"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Atender mesa 2" }).getAttribute("data-state")).toBe("open_empty"));
 
     fireEvent.click(screen.getByRole("button", { name: "Atender mesa 2" }));
     expect(screen.getByRole("dialog", { name: "Cuenta · Mesa ocupada" })).toBeTruthy();

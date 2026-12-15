@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { RestaurantFeatureFlags } from "@/modules/restaurant-management/contracts";
 import { LogoutButton } from "@/modules/identity-access/ui";
-import { Boxes, CalendarDays, ChefHat, Globe, Layers3, LayoutGrid, Map, Menu, Package, Settings, UserRound, Users, Wallet } from "lucide-react";
+import { BarChart3, Boxes, CalendarDays, ChefHat, Globe, Layers3, LayoutGrid, Map, Menu, Package, Settings, UserRound, Users, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AdminNavigationGuardProvider, useAdminNavigationGuard } from "./AdminNavigationGuard";
 
@@ -70,6 +70,7 @@ function AdminShellContent({
       ? [
           { label: "Cocina y barra", href: `${basePath}/kitchen`, exact: true, icon: ChefHat },
           { label: "Caja", href: `${basePath}/cash`, exact: true, icon: Wallet },
+          { label: "Reportes", href: `${basePath}/reports`, exact: true, icon: BarChart3 },
           { label: "Catálogo", href: `${basePath}/products`, icon: Package },
         ]
       : []),

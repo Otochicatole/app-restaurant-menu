@@ -278,23 +278,37 @@ function SelectionHeader({
   title,
   disabled,
   onBack,
+  onCloseMobile,
 }: {
   title: string;
   disabled?: boolean;
   onBack: () => void;
+  onCloseMobile?: () => void;
 }) {
   return (
-    <header className="shrink-0 border-b border-stone-200 bg-white px-4 py-3">
-      <button
-        {...transientButtonProps}
-        type="button"
-        disabled={disabled}
-        onClick={onBack}
-        className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#3d5934] hover:text-[#182618] focus-visible:outline-2 focus-visible:outline-[#3d5934]"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        Volver al salón
-      </button>
+    <header className="shrink-0 border-b border-stone-200 bg-white px-3.5 py-2.5">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <button
+          {...transientButtonProps}
+          type="button"
+          disabled={disabled}
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3d5934] hover:text-[#182618] focus-visible:outline-2 focus-visible:outline-[#3d5934]"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          Volver al salón
+        </button>
+        {onCloseMobile && (
+          <button
+            {...transientButtonProps}
+            type="button"
+            onClick={onCloseMobile}
+            className="inline-flex h-7 shrink-0 items-center rounded-lg border border-stone-200 bg-white px-2 text-xs font-medium text-stone-700 hover:bg-stone-50 xl:hidden"
+          >
+            Cerrar
+          </button>
+        )}
+      </div>
       <h2 className="truncate text-base font-bold text-zinc-950">{title}</h2>
     </header>
   );
@@ -347,9 +361,9 @@ export function FloorAdminInspector({
 
     return (
       <section role="region" aria-label="Inspector del sector" className="flex h-full w-full flex-col bg-white">
-        <SelectionHeader title={selectedSector.name} disabled={busy} onBack={onClearSelection} />
+        <SelectionHeader title={selectedSector.name} disabled={busy} onBack={onClearSelection} onCloseMobile={onCloseMobile} />
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-3.5 [scrollbar-width:thin]">
           <LiveTextInput
             label="Nombre del sector"
             value={selectedSector.name}
@@ -561,9 +575,9 @@ export function FloorAdminInspector({
   if (room && selectedTable) {
     return (
       <section role="region" aria-label="Inspector de mesa" className="flex h-full w-full flex-col bg-white">
-        <SelectionHeader title={`Mesa ${selectedTable.label}`} disabled={busy} onBack={onClearSelection} />
+        <SelectionHeader title={`Mesa ${selectedTable.label}`} disabled={busy} onBack={onClearSelection} onCloseMobile={onCloseMobile} />
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3.5 [scrollbar-width:thin]">
           <LiveTextInput
             label="Número o nombre"
             value={selectedTable.label}
@@ -621,8 +635,9 @@ export function FloorAdminInspector({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex gap-1.5" role="group" aria-label="Forma rápida de la mesa">
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-[#46543e]">Forma de la mesa</span>
+            <div className="flex gap-1.5" role="radiogroup" aria-label="Forma de la mesa">
               {[
                 { shape: "SQUARE" as const, label: "Cuadrada", Icon: Square },
                 { shape: "RECTANGLE" as const, label: "Rectangular", Icon: RectangleHorizontal },
@@ -633,6 +648,8 @@ export function FloorAdminInspector({
                   <button
                     key={shape}
                     type="button"
+                    role="radio"
+                    aria-checked={active}
                     disabled={busy}
                     onClick={() =>
                       onUpdateTable({
@@ -641,7 +658,7 @@ export function FloorAdminInspector({
                         ...(shape !== "RECTANGLE" ? { height: selectedTable.width } : {}),
                       })
                     }
-                    className={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                    className={`flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-xs font-semibold transition-colors ${
                       active
                         ? "border-[#182618] bg-[#182618] text-white"
                         : "border-stone-200 bg-white text-zinc-700 hover:bg-stone-50"
@@ -653,26 +670,6 @@ export function FloorAdminInspector({
                 );
               })}
             </div>
-            <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
-              Forma
-              <select
-                disabled={busy}
-                value={selectedTable.shape}
-                onChange={(e) => {
-                  const shape = e.target.value as FloorTable["shape"];
-                  onUpdateTable({
-                    ...selectedTable,
-                    shape,
-                    ...(shape !== "RECTANGLE" ? { height: selectedTable.width } : {}),
-                  });
-                }}
-                className={`${floorInputClass} min-h-10 text-zinc-950`}
-              >
-                <option value="SQUARE">Cuadrada</option>
-                <option value="RECTANGLE">Rectangular</option>
-                <option value="CIRCLE">Redonda</option>
-              </select>
-            </label>
           </div>
 
           <div className="space-y-3 border-t border-stone-200 pt-3">
@@ -761,9 +758,9 @@ export function FloorAdminInspector({
 
     return (
       <section role="region" aria-label="Inspector de elemento" className="flex h-full w-full flex-col bg-white">
-        <SelectionHeader title={title} disabled={busy} onBack={onClearSelection} />
+        <SelectionHeader title={title} disabled={busy} onBack={onClearSelection} onCloseMobile={onCloseMobile} />
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3.5 [scrollbar-width:thin]">
           <LiveTextInput
             label="Texto"
             value={selectedFixture.label}
@@ -871,8 +868,8 @@ export function FloorAdminInspector({
           </button>
         </div>
       )}
-      <div className="shrink-0 border-b border-stone-200 px-3 pt-2.5 pb-2">
-        <div role="tablist" aria-label="Secciones del panel" className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-1">
+      <div className="shrink-0 border-b border-stone-200 px-3 py-2">
+        <div role="tablist" aria-label="Secciones del panel" className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
           {tabs.map((tab) => {
             const selected = activeTab === tab.id;
             return (
@@ -883,7 +880,7 @@ export function FloorAdminInspector({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onTabChange(tab.id)}
-                className={`min-h-9 rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3d5934] ${
+                className={`min-h-8 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3d5934] ${
                   selected ? "bg-white text-[#182618] shadow-xs" : "text-stone-600 hover:text-zinc-950"
                 }`}
               >
@@ -894,7 +891,7 @@ export function FloorAdminInspector({
         </div>
       </div>
 
-      <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin]">
+      <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5 [scrollbar-width:thin]">
         {activeTab === "structure" && (
           <div className="space-y-5">
             {!room ? (
@@ -1165,7 +1162,7 @@ export function FloorAdminInspector({
           <div className="space-y-6">
             {room && (
               <RoomDimensionsForm
-                key={`${room.id}:${room.revision}:${room.name}:${room.width}:${room.height}:${room.active}`}
+                key={`${room.id}:${room.revision}`}
                 room={room}
                 saved={Boolean(config?.rooms.some((item) => item.id === room.id))}
                 busy={busy}

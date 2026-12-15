@@ -249,7 +249,6 @@ function openTab(label: "Estructura" | "Salón" | "Ajustes") {
 function applyWidth(width: number) {
   openTab("Salón");
   fireEvent.change(screen.getByLabelText("Ancho del plano"), { target: { value: String(width) } });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar medidas" }));
 }
 
 function sectorMenu(name = "Ventana") {
@@ -610,8 +609,8 @@ describe("fullscreen studio room editor workflows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Descartar y continuar" }));
     expect(plan().id).not.toBe("main");
     expect(plan().locations).toEqual([]);
-    expect(plan()).toMatchObject({ width: 2000, height: 2000 });
-    expect((screen.getByLabelText("Ancho del plano") as HTMLInputElement).value).toBe("2000");
+    expect(plan()).toMatchObject({ width: 2800, height: 1800 });
+    expect((screen.getByLabelText("Ancho del plano") as HTMLInputElement).value).toBe("2800");
     expect(api.save).toHaveBeenCalledTimes(1);
   });
 

@@ -386,8 +386,8 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
         id: crypto.randomUUID(),
         restaurantId,
         name,
-        width: 2000,
-        height: 2000,
+        width: 2800,
+        height: 1800,
         active: true,
         revision: 0,
         fixtures: [],
@@ -1074,11 +1074,12 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             type="button"
             aria-label={inspectorOpen ? "Ocultar panel lateral" : "Mostrar panel lateral"}
             title={inspectorOpen ? "Ocultar panel lateral" : "Mostrar panel lateral"}
+            aria-pressed={inspectorOpen}
             onClick={() => setInspectorOpen((open) => !open)}
             className={`${topBarButtonBase} border border-stone-200 bg-white text-zinc-800 hover:bg-stone-50`}
           >
             <PanelRight size={15} aria-hidden="true" />
-            <span className="hidden xl:inline">{inspectorOpen ? "Panel" : "Propiedades"}</span>
+            <span className="hidden xl:inline">{inspectorOpen ? "Panel" : "Ver panel"}</span>
           </button>
 
           <Link
@@ -1185,7 +1186,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
           )}
 
           {/* Subtle Status & Feedback Overlay */}
-          <div className="pointer-events-none absolute left-4 right-4 top-3 z-10 max-w-xl space-y-2">
+          <div className="pointer-events-none absolute left-3 right-3 top-2 z-10 max-w-xl space-y-2">
             <p role="status" className="w-fit text-xs font-medium text-[#46543e]">
               {status}
             </p>
@@ -1236,7 +1237,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
               onClick={() => setInspectorOpen(false)}
               className="fixed inset-0 z-30 bg-zinc-950/25 xl:hidden"
             />
-            <aside className="fixed inset-y-0 right-0 left-16 z-40 flex h-full flex-col border-l border-stone-200 bg-white shadow-xl sm:left-auto sm:w-full sm:max-w-md xl:static xl:z-auto xl:w-96 xl:max-w-none xl:shadow-none">
+            <aside className="fixed inset-y-0 right-0 left-16 z-40 flex h-full flex-col border-l border-stone-200 bg-white shadow-xl sm:left-auto sm:w-full sm:max-w-sm xl:static xl:z-auto xl:w-80 xl:max-w-none xl:shadow-none">
               <FloorAdminInspector
                 onCloseMobile={() => setInspectorOpen(false)}
                 room={draft}

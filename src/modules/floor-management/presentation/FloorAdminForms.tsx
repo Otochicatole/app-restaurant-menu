@@ -62,41 +62,59 @@ function Actions({ label, onCancel, error, disabled, embedded = false }: { label
 export function RoomDimensionsForm({ room, saved, busy, embedded = false, onApply, onArchive, onDelete, onCancel }: { room: FloorRoom; saved: boolean; busy: boolean; embedded?: boolean; onApply: (fields: Pick<FloorRoom, "name" | "width" | "height" | "active">) => string | null; onArchive: () => void; onDelete: () => void; onCancel?: () => void }) {
   const [fields, setFields] = useState({ name: room.name, width: room.width, height: room.height, active: room.active });
   const [error, setError] = useState<string | null>(null);
+
+  const commitLive = (next: typeof fields) => {
+    setFields(next);
+    if (!embedded) return;
+    if (!next.name.trim() || !Number.isFinite(next.width) || next.width < 100 || !Number.isFinite(next.height) || next.height < 100) {
+      return;
+    }
+    setError(onApply(next));
+  };
+
+  const presets = [
+    { label: "2800 × 1800 px", w: 2800, h: 1800, tag: "Amplio 16:10" },
+    { label: "2000 × 2000 px", w: 2000, h: 2000, tag: "Estándar" },
+    { label: "3600 × 2400 px", w: 3600, h: 2400, tag: "Salón grande" },
+    { label: "1600 × 1200 px", w: 1600, h: 1200, tag: "Compacto" },
+  ];
+
   return <form className={embedded ? "space-y-4" : formClass} onSubmit={(event) => { event.preventDefault(); setError(onApply(fields)); }}>
     <div className={embedded ? "space-y-4" : bodyClass}>
-      <FloorTextField label="Nombre del salón" value={fields.name} onChange={(name) => setFields((value) => ({ ...value, name }))} />
+      <FloorTextField label="Nombre del salón" value={fields.name} onChange={(name) => commitLive({ ...fields, name })} />
       
       <div className="space-y-1.5">
         <span className="block text-xs font-semibold text-[#182618]">Medidas predeterminadas</span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Medidas predeterminadas">
-          {[
-            { label: "2000 × 2000 px", w: 2000, h: 2000, tag: "Estándar" },
-            { label: "2400 × 1600 px", w: 2400, h: 1600, tag: "Amplio" },
-            { label: "1500 × 1500 px", w: 1500, h: 1500, tag: "Compacto" },
-          ].map((preset) => {
+        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Medidas predeterminadas">
+          {presets.map((preset) => {
             const active = fields.width === preset.w && fields.height === preset.h;
             return (
               <button
                 key={preset.label}
                 type="button"
-                onClick={() => setFields((value) => ({ ...value, width: preset.w, height: preset.h }))}
-                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                disabled={busy}
+                onClick={() => commitLive({ ...fields, width: preset.w, height: preset.h })}
+                className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold tabular-nums transition-colors disabled:opacity-45 ${
                   active
                     ? "border-[#182618] bg-[#182618] text-white"
                     : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                 }`}
               >
                 <span>{preset.label}</span>
-                <span className={`text-[10px] ${active ? "text-stone-300" : "text-stone-500"}`}>({preset.tag})</span>
+                <span className={`text-[10px] font-medium ${active ? "text-stone-300" : "text-stone-500"}`}>{preset.tag}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3"><FloorNumberField label="Ancho del plano" value={fields.width} min={100} max={20000} onChange={(width) => setFields((value) => ({ ...value, width }))} /><FloorNumberField label="Alto del plano" value={fields.height} min={100} max={20000} onChange={(height) => setFields((value) => ({ ...value, height }))} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <FloorNumberField label="Ancho del plano" value={fields.width} min={100} max={20000} onChange={(width) => commitLive({ ...fields, width })} />
+        <FloorNumberField label="Alto del plano" value={fields.height} min={100} max={20000} onChange={(height) => commitLive({ ...fields, height })} />
+      </div>
+      {embedded && <FormError message={error} />}
       <p className="text-xs leading-relaxed text-[#52634b]">Estas medidas definen el espacio de trabajo. Los sectores, mesas fijas y elementos deben quedar dentro de sus límites.</p>
-      <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#3d5934]" checked={fields.active} onChange={(event) => setFields((value) => ({ ...value, active: event.target.checked }))} />Salón activo</label>
+      <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#3d5934]" checked={fields.active} onChange={(event) => commitLive({ ...fields, active: event.target.checked })} />Salón activo</label>
       <div className="flex flex-wrap items-center gap-4 pt-1">
         {saved && room.active && <button {...transientButtonProps} type="button" disabled={busy} className="min-h-10 text-xs font-semibold text-amber-800 underline underline-offset-4 disabled:opacity-50" onClick={onArchive}>Archivar salón</button>}
         <button {...transientButtonProps} type="button" disabled={busy} className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-red-700 underline underline-offset-4 disabled:opacity-50" onClick={onDelete}>
@@ -105,7 +123,7 @@ export function RoomDimensionsForm({ room, saved, busy, embedded = false, onAppl
         </button>
       </div>
     </div>
-    <Actions label="Aplicar medidas" onCancel={onCancel} error={error} embedded={embedded} />
+    {!embedded && <Actions label="Aplicar medidas" onCancel={onCancel} error={error} embedded={embedded} />}
   </form>;
 }
 

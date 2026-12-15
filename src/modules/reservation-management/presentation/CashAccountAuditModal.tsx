@@ -2,7 +2,13 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, ClipboardList, Printer, ReceiptText } from "lucide-react";
 import { adminPrimaryButtonClass, adminSecondaryButtonClass } from "@/ui/admin/AdminPrimitives";
 import { AdminModal } from "@/ui/admin/AdminUI";
-import type { ServiceAccountView, ServiceAuditAction } from "../contracts";
+import {
+  formatStayDuration,
+  formatVisibleReceiptNumber,
+  isWalkInReservation,
+  type ServiceAccountView,
+  type ServiceAuditAction,
+} from "../contracts";
 import { formatServiceDate, formatServiceMoney, servicePaymentLabels } from "./service-admin-client";
 import styles from "./cash-receipt.module.css";
 
@@ -86,6 +92,9 @@ function AuditDocument({
     second: "2-digit",
   });
   const cancelledLines = receipt.lines.filter((line) => line.cancelledQuantity > 0);
+  const visibleNumber = formatVisibleReceiptNumber(receipt.receiptNumber);
+  const stayDuration = formatStayDuration(receipt.openedAt, receipt.closedAt);
+  const walkIn = isWalkInReservation(receipt);
 
   return (
     <article className="space-y-4 text-sm text-zinc-900">
@@ -94,7 +103,7 @@ function AuditDocument({
           <div>
             <h3 className="break-words text-lg font-semibold text-zinc-950">{restaurantName}</h3>
             <p className="mt-0.5 text-zinc-700">
-              Auditoría de cuenta · {receipt.receiptNumber ?? "Cierre sin consumo"}
+              Auditoría de cuenta · {visibleNumber ?? ((receipt.totalCents ?? 0) === 0 ? "Cierre sin consumo" : "Comprobante")}
             </p>
           </div>
           {receipt.hasAuditAlerts ? (
@@ -117,8 +126,11 @@ function AuditDocument({
           <dd className="font-semibold text-zinc-900">{receipt.roomName} · {receipt.tableLabels.join(", ")}</dd>
         </div>
         <div>
-          <dt className="text-zinc-500">Reserva / Cliente</dt>
-          <dd className="font-semibold text-zinc-900">{receipt.reservationCode} · {receipt.customerName}</dd>
+          <dt className="text-zinc-500">Cliente</dt>
+          <dd className="font-semibold text-zinc-900">
+            {receipt.customerName}
+            {!walkIn && receipt.reservationCode ? ` (${receipt.reservationCode})` : ""}
+          </dd>
         </div>
         <div>
           <dt className="text-zinc-500">Camarero</dt>
@@ -135,6 +147,7 @@ function AuditDocument({
           <dd className="font-semibold tabular-nums text-zinc-900">
             {timeWithSeconds.format(new Date(receipt.openedAt))}
             {receipt.closedAt ? ` -> ${timeWithSeconds.format(new Date(receipt.closedAt))}` : ""}
+            {stayDuration ? ` (${stayDuration})` : ""}
           </dd>
         </div>
         <div>

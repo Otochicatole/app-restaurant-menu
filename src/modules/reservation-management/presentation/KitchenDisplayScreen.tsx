@@ -13,17 +13,19 @@ import {
   Clock,
   Flame,
   Printer,
+  RotateCcw,
   RotateCw,
   Search,
   UtensilsCrossed,
   Wine,
 } from "lucide-react";
 import { matchesNormalizedSearch } from "@/platform/text/search";
-import type {
-  KitchenSnapshot,
-  KitchenStation,
-  KitchenStatus,
-  KitchenTicketView,
+import {
+  kitchenStatusLabels,
+  type KitchenSnapshot,
+  type KitchenStation,
+  type KitchenStatus,
+  type KitchenTicketView,
 } from "../service-contracts";
 import styles from "./kitchen-ticket.module.css";
 
@@ -85,24 +87,24 @@ function urgencyStyle(minutes: number): {
 const statusBadge: Record<KitchenStatus, { label: string; className: string }> =
   {
     PENDING: {
-      label: "Pendiente",
+      label: kitchenStatusLabels.PENDING,
       className: "border border-stone-200 bg-stone-100 text-stone-700",
     },
     IN_PREP: {
-      label: "En marcha",
+      label: kitchenStatusLabels.IN_PREP,
       className: "border border-amber-200 bg-amber-50 text-amber-900",
     },
     READY: {
-      label: "Listo",
-      className: "border border-emerald-200 bg-emerald-50 text-emerald-800",
+      label: kitchenStatusLabels.READY,
+      className: "border border-emerald-300 bg-emerald-100 text-emerald-900 font-semibold",
     },
     SERVED: {
-      label: "Servido",
+      label: kitchenStatusLabels.SERVED,
       className:
         "border border-stone-200 bg-stone-50 text-stone-400 line-through",
     },
     CANCELLED: {
-      label: "Anulado",
+      label: kitchenStatusLabels.CANCELLED,
       className: "border border-red-200 bg-red-50 text-red-700 line-through",
     },
   };
@@ -180,11 +182,12 @@ export function KitchenDisplayScreen({
     };
   }, [fetchKitchen]);
 
-  const updateLineStatus = async (
-    lineId: string,
+  const updateLinesStatus = async (
+    lineIds: string[],
     nextStatus: KitchenStatus,
   ) => {
-    setUpdatingLineId(lineId);
+    if (!lineIds.length) return;
+    setUpdatingLineId(lineIds[0]);
     try {
       const res = await fetch(
         `/api/restaurants/${encodeURIComponent(restaurantId)}/kitchen`,
@@ -192,11 +195,19 @@ export function KitchenDisplayScreen({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({
-            action: "update-kitchen-status",
-            lineId,
-            status: nextStatus,
-          }),
+          body: JSON.stringify(
+            lineIds.length === 1
+              ? {
+                  action: "update-kitchen-status",
+                  lineId: lineIds[0],
+                  status: nextStatus,
+                }
+              : {
+                  action: "update-kitchen-status-batch",
+                  lineIds,
+                  status: nextStatus,
+                },
+          ),
         },
       );
       const payload = await res.json();
@@ -210,6 +221,25 @@ export function KitchenDisplayScreen({
     }
   };
 
+  const updateLineStatus = async (
+    lineId: string,
+    nextStatus: KitchenStatus,
+  ) => updateLinesStatus([lineId], nextStatus);
+
+  const markTicketStationInPrep = async (
+    ticket: KitchenTicketView,
+    station: "ALL" | KitchenStation,
+  ) => {
+    const targetLines =
+      station === "ALL"
+        ? ticket.lines
+        : ticket.lines.filter((l) => (l.station ?? "KITCHEN") === station);
+    const lineIds = targetLines
+      .filter((line) => line.kitchenStatus === "PENDING")
+      .map((line) => line.id);
+    await updateLinesStatus(lineIds, "IN_PREP");
+  };
+
   const markTicketStationReady = async (
     ticket: KitchenTicketView,
     station: "ALL" | KitchenStation,
@@ -218,15 +248,15 @@ export function KitchenDisplayScreen({
       station === "ALL"
         ? ticket.lines
         : ticket.lines.filter((l) => (l.station ?? "KITCHEN") === station);
-    for (const line of targetLines) {
-      if (
-        line.kitchenStatus !== "READY" &&
-        line.kitchenStatus !== "SERVED" &&
-        line.kitchenStatus !== "CANCELLED"
-      ) {
-        await updateLineStatus(line.id, "READY");
-      }
-    }
+    const lineIds = targetLines
+      .filter(
+        (line) =>
+          line.kitchenStatus !== "READY" &&
+          line.kitchenStatus !== "SERVED" &&
+          line.kitchenStatus !== "CANCELLED",
+      )
+      .map((line) => line.id);
+    await updateLinesStatus(lineIds, "READY");
   };
 
   const markTicketStationServed = async (
@@ -237,14 +267,14 @@ export function KitchenDisplayScreen({
       station === "ALL"
         ? ticket.lines
         : ticket.lines.filter((l) => (l.station ?? "KITCHEN") === station);
-    for (const line of targetLines) {
-      if (
-        line.kitchenStatus !== "SERVED" &&
-        line.kitchenStatus !== "CANCELLED"
-      ) {
-        await updateLineStatus(line.id, "SERVED");
-      }
-    }
+    const lineIds = targetLines
+      .filter(
+        (line) =>
+          line.kitchenStatus !== "SERVED" &&
+          line.kitchenStatus !== "CANCELLED",
+      )
+      .map((line) => line.id);
+    await updateLinesStatus(lineIds, "SERVED");
   };
 
   const printTicket = (ticket: KitchenTicketView) => {
@@ -486,7 +516,7 @@ export function KitchenDisplayScreen({
                 [
                   ["ALL", `Activas (${stationTickets.length})`],
                   ["DELAYED", `En demora (${delayedCount})`],
-                  ["READY", `Listas (${readyCount})`],
+                  ["READY", `Listas para mozo (${readyCount})`],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -507,6 +537,21 @@ export function KitchenDisplayScreen({
             </div>
           </div>
         )}
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-stone-100 pt-2 text-[11px] text-stone-500">
+          <span className="font-semibold text-stone-700">Cómo funciona:</span>
+          <span className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-medium text-amber-900">
+            1. Empezar
+          </span>
+          <span aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-900">
+            2. Listo (avisa al mozo)
+          </span>
+          <span aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded border border-stone-300 bg-stone-900 px-1.5 py-0.5 font-medium text-white">
+            3. Retiró mozo (sale de pantalla)
+          </span>
+        </div>
       </header>
 
       <main className="flex-1 p-4 sm:p-6">
@@ -570,14 +615,36 @@ export function KitchenDisplayScreen({
                   l.kitchenStatus !== "SERVED" &&
                   l.kitchenStatus !== "CANCELLED",
               );
+              const primaryUnserved = primaryLines.filter(
+                (l) =>
+                  l.kitchenStatus !== "SERVED" &&
+                  l.kitchenStatus !== "CANCELLED",
+              );
+              const allPrimaryReady =
+                primaryUnserved.length > 0 &&
+                primaryUnserved.every((l) => l.kitchenStatus === "READY");
+              const allPrimaryPending =
+                primaryUnserved.length > 0 &&
+                primaryUnserved.every((l) => l.kitchenStatus === "PENDING");
+              const anyPrimaryInPrep = primaryUnserved.some(
+                (l) => l.kitchenStatus === "IN_PREP",
+              );
 
               return (
                 <article
                   key={ticket.id}
-                  className={`flex flex-col overflow-hidden rounded-xl border transition-colors ${urgency.card}`}
+                  className={`flex flex-col overflow-hidden rounded-xl border transition-colors ${
+                    allPrimaryReady
+                      ? "border-emerald-400 bg-white ring-1 ring-emerald-200"
+                      : urgency.card
+                  }`}
                 >
                   <div
-                    className={`flex items-start justify-between gap-2 border-b p-3.5 ${urgency.header}`}
+                    className={`flex items-start justify-between gap-2 border-b p-3.5 ${
+                      allPrimaryReady
+                        ? "border-emerald-200 bg-emerald-50/70"
+                        : urgency.header
+                    }`}
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -600,17 +667,22 @@ export function KitchenDisplayScreen({
                       >
                         <Clock size={11} /> {minutes} min
                       </span>
-                      {ticket.allReady ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          <Check size={10} /> Todo listo
+                      {allPrimaryReady ? (
+                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-900">
+                          <Check size={10} />{" "}
+                          {isKitchenMode
+                            ? "Cocina lista"
+                            : isBarMode
+                              ? "Barra lista"
+                              : "Listo para mozo"}
                         </span>
-                      ) : isKitchenMode && ticket.kitchenReady ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          <Check size={10} /> Cocina lista
+                      ) : anyPrimaryInPrep ? (
+                        <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                          Preparando
                         </span>
-                      ) : isBarMode && ticket.barReady ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          <Check size={10} /> Bebidas listas
+                      ) : allPrimaryPending ? (
+                        <span className="inline-flex items-center rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                          Nuevo
                         </span>
                       ) : null}
                     </div>
@@ -636,14 +708,22 @@ export function KitchenDisplayScreen({
                           const isInPrep = line.kitchenStatus === "IN_PREP";
                           const isReady = line.kitchenStatus === "READY";
                           const isServed = line.kitchenStatus === "SERVED";
+                          const isCancelled = line.kitchenStatus === "CANCELLED";
                           const isBusy = updatingLineId === line.id;
                           const activeQuantity =
                             line.quantity - line.cancelledQuantity;
+                          const badge =
+                            statusBadge[line.kitchenStatus] ??
+                            statusBadge.PENDING;
 
                           return (
                             <li
                               key={line.id}
-                              className="py-2.5 first:pt-0 last:pb-0"
+                              className={`py-2.5 first:pt-0 last:pb-0 ${
+                                isReady
+                                  ? "-mx-2 rounded-lg bg-emerald-50/70 px-2"
+                                  : ""
+                              }`}
                             >
                               <div className="flex items-start justify-between gap-2.5">
                                 <div className="min-w-0">
@@ -653,7 +733,7 @@ export function KitchenDisplayScreen({
                                     </span>
                                     <span
                                       className={
-                                        isReady || isServed
+                                        isServed || isCancelled
                                           ? "text-stone-400 line-through"
                                           : "text-stone-900"
                                       }
@@ -662,6 +742,11 @@ export function KitchenDisplayScreen({
                                     </span>
                                   </p>
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span
+                                      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${badge.className}`}
+                                    >
+                                      {badge.label}
+                                    </span>
                                     {stationFilter === "ALL" && (
                                       <span
                                         className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
@@ -689,47 +774,110 @@ export function KitchenDisplayScreen({
 
                                 <div className="flex shrink-0 items-center gap-1">
                                   {isPending && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void updateLineStatus(
-                                          line.id,
-                                          "IN_PREP",
-                                        )
-                                      }
-                                      className="cursor-pointer rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-800 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      Marcha
-                                    </button>
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={`Empezar ${line.name}`}
+                                        title="Marcar en preparación"
+                                        onClick={() =>
+                                          void updateLineStatus(
+                                            line.id,
+                                            "IN_PREP",
+                                          )
+                                        }
+                                        className="cursor-pointer rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        Empezar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={`Marcar listo ${line.name}`}
+                                        title="Marcar listo y avisar al mozo"
+                                        onClick={() =>
+                                          void updateLineStatus(
+                                            line.id,
+                                            "READY",
+                                          )
+                                        }
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        <Check size={12} /> Listo
+                                      </button>
+                                    </>
                                   )}
                                   {isInPrep && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void updateLineStatus(line.id, "READY")
-                                      }
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      <Check size={12} /> Listo
-                                    </button>
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={`Volver ${line.name} a por preparar`}
+                                        title="Volver a Por preparar"
+                                        onClick={() =>
+                                          void updateLineStatus(
+                                            line.id,
+                                            "PENDING",
+                                          )
+                                        }
+                                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        <RotateCcw size={12} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={`Marcar listo ${line.name}`}
+                                        title="Marcar listo y avisar al mozo"
+                                        onClick={() =>
+                                          void updateLineStatus(
+                                            line.id,
+                                            "READY",
+                                          )
+                                        }
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        <Check size={12} /> Marcar listo
+                                      </button>
+                                    </>
                                   )}
                                   {isReady && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void updateLineStatus(line.id, "SERVED")
-                                      }
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      <CheckCheck size={13} /> Servido
-                                    </button>
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={`Volver ${line.name} a preparando`}
+                                        title="Volver a Preparando"
+                                        onClick={() =>
+                                          void updateLineStatus(
+                                            line.id,
+                                            "IN_PREP",
+                                          )
+                                        }
+                                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        <RotateCcw size={12} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={`Confirmar retiro de ${line.name}`}
+                                        title="Confirmar que el mozo lo retiró y llevó a la mesa"
+                                        onClick={() =>
+                                          void updateLineStatus(
+                                            line.id,
+                                            "SERVED",
+                                          )
+                                        }
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-stone-900 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        <CheckCheck size={13} /> Retiró mozo
+                                      </button>
+                                    </>
                                   )}
                                   {isServed && (
                                     <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-400">
-                                      Servido
+                                      Entregado
                                     </span>
                                   )}
                                 </div>
@@ -838,36 +986,56 @@ export function KitchenDisplayScreen({
                       <span className="hidden sm:inline">Imprimir</span>
                     </button>
                     <div className="flex flex-1 items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        disabled={!hasActionableReady}
-                        onClick={() =>
-                          void markTicketStationReady(ticket, stationFilter)
-                        }
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <Check size={13} />
-                        {isKitchenMode
-                          ? "Cocina Lista"
-                          : isBarMode
-                            ? "Barra Lista"
-                            : "Todo Listo"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!hasActionableServe}
-                        onClick={() =>
-                          void markTicketStationServed(ticket, stationFilter)
-                        }
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <CheckCheck size={13} />
-                        {isKitchenMode
-                          ? "Despachar Cocina"
-                          : isBarMode
-                            ? "Despachar Barra"
-                            : "Despachar"}
-                      </button>
+                      {hasActionableReady ? (
+                        <>
+                          {allPrimaryPending && (
+                            <button
+                              type="button"
+                              title="Empezar a preparar todos los ítems"
+                              onClick={() =>
+                                void markTicketStationInPrep(
+                                  ticket,
+                                  stationFilter,
+                                )
+                              }
+                              className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100"
+                            >
+                              Empezar todo
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            title="Marca todo listo y avisa al mozo para retirar"
+                            onClick={() =>
+                              void markTicketStationReady(ticket, stationFilter)
+                            }
+                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                          >
+                            <Check size={13} />
+                            {isKitchenMode
+                              ? "Cocina lista"
+                              : isBarMode
+                                ? "Barra lista"
+                                : "Todo listo"}
+                          </button>
+                        </>
+                      ) : hasActionableServe ? (
+                        <button
+                          type="button"
+                          title="Confirma que el mozo retiró todo el pedido y saca la comanda de esta pantalla"
+                          onClick={() =>
+                            void markTicketStationServed(ticket, stationFilter)
+                          }
+                          className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800"
+                        >
+                          <CheckCheck size={13} />
+                          {isKitchenMode
+                            ? "Retirado (Cocina)"
+                            : isBarMode
+                              ? "Retirado (Barra)"
+                              : "Retirado por mozo"}
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </article>
@@ -976,7 +1144,7 @@ function CommandTicketPrint({
             {contextLines.map((line) => (
               <li key={line.id}>
                 - {line.quantity - line.cancelledQuantity}× {line.name} (
-                {line.kitchenStatus})
+                {statusBadge[line.kitchenStatus]?.label ?? line.kitchenStatus})
               </li>
             ))}
           </ul>

@@ -43,8 +43,16 @@ export function FloorOpenTableView({
   onCancel,
   onSubmit,
 }: FloorOpenTableViewProps) {
+  const storageKey = `floor:last-waiter:${room.restaurantId}`;
   const [partySize, setPartySize] = useState(table.capacity);
-  const [waiterId, setWaiterId] = useState("");
+  const [waiterId, setWaiterId] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return window.sessionStorage.getItem(storageKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [customerName, setCustomerName] = useState("");
   const [notes, setNotes] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -74,6 +82,11 @@ export function FloorOpenTableView({
     event.preventDefault();
     if (!chosenWaiterId || !validPartySize) return;
     setSubmitError(null);
+    try {
+      window.sessionStorage.setItem(storageKey, chosenWaiterId);
+    } catch {
+      // Ignore storage errors
+    }
     try {
       await onSubmit({
         partySize,

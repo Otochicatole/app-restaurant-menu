@@ -169,15 +169,15 @@ describe("CashCmsScreen and ServiceCatalogScreen separation", () => {
       initialToday: "2026-11-14",
     }));
 
-    await waitFor(() => expect(screen.getByText(/C-acc-flagged · M4/)).toBeTruthy());
-    const flaggedRow = screen.getByText(/C-acc-flagged · M4/).closest("li");
-    const cleanRow = screen.getByText(/C-acc-clean · M1/).closest("li");
+    await waitFor(() => expect(screen.getByText(/Comprobante · M4/)).toBeTruthy());
+    const flaggedRow = screen.getByText(/Comprobante · M4/).closest("li");
+    const cleanRow = screen.getByText(/Comprobante · M1/).closest("li");
     expect(flaggedRow?.getAttribute("data-audit-alert")).toBe("true");
     expect(flaggedRow?.className).toContain("bg-amber-50");
     expect(cleanRow?.getAttribute("data-audit-alert")).toBe("false");
     expect(screen.getByText("1 anulación")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Ver registro C-acc-flagged" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver registro M4" }));
     const dialog = screen.getByRole("dialog", { name: "Registro de movimientos de la cuenta" });
     expect(within(dialog).getByText("Anuló 1x Vino Reserva ($ 4.500,00)")).toBeTruthy();
     expect(within(dialog).getAllByText(/Sala \(salon@pepe\.test\)/).length).toBeGreaterThan(0);
@@ -188,8 +188,8 @@ describe("CashCmsScreen and ServiceCatalogScreen separation", () => {
     fireEvent.click(within(receiptDialog).getByText("Cerrar"));
 
     fireEvent.click(screen.getByRole("button", { name: /Solo con alertas \(1\)/ }));
-    expect(screen.getByText(/C-acc-flagged · M4/)).toBeTruthy();
-    expect(screen.queryByText(/C-acc-clean · M1/)).toBeNull();
+    expect(screen.getByText(/Comprobante · M4/)).toBeTruthy();
+    expect(screen.queryByText(/Comprobante · M1/)).toBeNull();
   });
 
   it("displays Dividida pill on split-payment receipts and breakdown inside CashReceipt", async () => {
@@ -291,16 +291,17 @@ describe("CashCmsScreen and ServiceCatalogScreen separation", () => {
       initialToday: "2026-11-14",
     }));
 
-    await waitFor(() => expect(screen.getByText(/C-acc-split · M1/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Comprobante · M1/)).toBeTruthy());
     expect(screen.getByText("Dividida (2 pagos)")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Ver recibo C-acc-split" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver recibo M1" }));
     const receiptDialog = screen.getByRole("dialog", { name: "Recibo de consumo" });
     expect(within(receiptDialog).getByText("Cómo se dividió la cuenta (2 pagos)")).toBeTruthy();
-    expect(within(receiptDialog).getByText(/C-acc-split-P1 · Carla/)).toBeTruthy();
+    expect(within(receiptDialog).getByText(/Pago 1 · Carla/)).toBeTruthy();
     expect(within(receiptDialog).getByText(/Productos: 1× Coca/)).toBeTruthy();
-    expect(within(receiptDialog).getByText(/C-acc-split-P2 · Nico/)).toBeTruthy();
+    expect(within(receiptDialog).getByText(/Pago 2 · Nico/)).toBeTruthy();
     expect(within(receiptDialog).getByText(/Productos: 1× Pizza/)).toBeTruthy();
+    expect(within(receiptDialog).getByText(/ID: acc-split/)).toBeTruthy();
   });
 
   it("lets admins assign Cocina or Barra per product, displays station pills, and filters by station", async () => {

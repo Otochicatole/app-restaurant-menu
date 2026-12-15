@@ -4,16 +4,20 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { ArrowRight, Check, Printer, ReceiptText, RotateCw, UserCheck } from "lucide-react";
-import type {
-  KitchenStation,
-  ServiceAccountPaymentView,
-  ServiceAccountView,
-  ServiceDraftRemovalInput,
-  ServiceOrderItemInput,
-  ServiceOrderLineView,
-  ServiceProductView,
-  ServiceUnservedGroup,
-  StaffMemberView,
+import {
+  formatDurationMinutes,
+  formatStayDuration,
+  formatVisibleReceiptNumber,
+  isWalkInReservation,
+  type KitchenStation,
+  type ServiceAccountPaymentView,
+  type ServiceAccountView,
+  type ServiceDraftRemovalInput,
+  type ServiceOrderItemInput,
+  type ServiceOrderLineView,
+  type ServiceProductView,
+  type ServiceUnservedGroup,
+  type StaffMemberView,
 } from "@/modules/reservation-management/contracts";
 import { floorInputClass } from "./floor-api";
 import {
@@ -49,6 +53,17 @@ export function FloorServiceAccounts({ accounts, unserved, error, loading, histo
   accounts: ServiceAccountView[]; unserved: ServiceUnservedGroup[]; error: string | null; loading: boolean; historical: boolean;
   onChoose: (account: ServiceAccountView) => void; onRecover: (group: ServiceUnservedGroup) => void; onRefresh: () => void;
 }) {
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    const sync = () => setNowMs(Date.now());
+    const init = window.setTimeout(sync, 0);
+    const timer = window.setInterval(sync, 30_000);
+    return () => {
+      window.clearTimeout(init);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const visible = historical ? accounts : accounts.filter((account) => !account.closedAt);
   return <section aria-label={historical ? "Recibos del horario consultado" : "Cuentas abiertas"} className={floorWindowBodyClass}>
     <div className="flex items-center justify-between gap-3">
@@ -58,18 +73,25 @@ export function FloorServiceAccounts({ accounts, unserved, error, loading, histo
     {error && <p role="alert" className="rounded-lg bg-red-50 p-2.5 text-sm text-red-800">{error}</p>}
     {loading ? <p role="status" className="py-5 text-sm">Consultando las cuentas…</p>
       : !visible.length && !error ? <p className="py-5 text-sm text-[var(--floor-muted,#4b6470)]">{historical ? "No hay cuentas disponibles para este horario." : "No hay cuentas abiertas. Elegí una mesa ocupada en el plano o desde Reservas."}</p>
-      : <ul className="space-y-2.5">{visible.map((account) => <li key={account.id}>
+      : <ul className="space-y-2.5">{visible.map((account) => {
+        const openedMs = Date.parse(account.openedAt);
+        const elapsed = !account.closedAt && nowMs !== null && Number.isFinite(openedMs)
+          ? formatDurationMinutes(Math.max(0, Math.floor((nowMs - openedMs) / 60_000)))
+          : formatStayDuration(account.openedAt, account.closedAt);
+        return <li key={account.id}>
         <button type="button" onClick={() => onChoose(account)} className={`${cardClass} flex w-full items-center justify-between gap-3 text-left hover:bg-[var(--floor-hover,#e6f2f6)] focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0e7490)]`}>
           <span className="min-w-0">
             <span className="block font-semibold">{account.customerName}</span>
             <span className="block text-xs text-[var(--floor-muted,#4b6470)]">
               {account.roomName} · {account.tableLabels.join(" + ")}
               {account.assignedWaiterName ? ` · Camarero: ${account.assignedWaiterName}` : ""}
+              {elapsed ? ` · ${elapsed}` : ""}
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums">{amount(account.totalCents ?? account.orderedCents)}<ArrowRight size={14} aria-hidden="true" /></span>
         </button>
-      </li>)}</ul>}
+      </li>;
+      })}</ul>}
     {!historical && unserved.length > 0 && <section aria-label="Grupos vencidos sin cuenta" className="space-y-2.5">
       <h3 className="text-sm font-semibold">Grupos vencidos sin cuenta</h3>
       <ul className="space-y-2.5">{unserved.map((group) => <li key={`${group.allocationId}:${group.tableId}`} className={`${cardClass} flex flex-wrap items-center justify-between gap-2`}>
@@ -138,6 +160,17 @@ export function FloorServiceWindow({
     items: [],
     removals: [],
   });
+
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    const sync = () => setNowMs(Date.now());
+    const init = window.setTimeout(sync, 0);
+    const timer = window.setInterval(sync, 30_000);
+    return () => {
+      window.clearTimeout(init);
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const savedReceipt = account?.closedAt ? account : historical ? null : receipt;
   const activeAccount = savedReceipt ? undefined : account;
@@ -530,6 +563,12 @@ export function FloorServiceWindow({
   };
 
   const draftUnits = draftItems.reduce((sum, item) => sum + item.quantity, 0);
+  const accountWalkIn = isWalkInReservation(account);
+  const openedTime = new Intl.DateTimeFormat("es-AR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date(account.openedAt));
+  const openedMs = Date.parse(account.openedAt);
+  const elapsedLabel = !account.closedAt && nowMs !== null && Number.isFinite(openedMs)
+    ? formatDurationMinutes(Math.max(0, Math.floor((nowMs - openedMs) / 60_000)))
+    : null;
 
   return (
     <>
@@ -538,10 +577,11 @@ export function FloorServiceWindow({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <strong className="text-sm text-[var(--floor-ink,#173642)]">{account.customerName}</strong>
             <span className="text-[var(--floor-muted,#4b6470)]">
-              {account.reservationCode} · {account.tableLabels.join(" + ")} · {account.partySize} {account.partySize === 1 ? "comensal" : "comensales"}
+              {!accountWalkIn ? `${account.reservationCode} · ` : ""}
+              {account.tableLabels.join(" + ")} · {account.partySize} {account.partySize === 1 ? "comensal" : "comensales"}
             </span>
-            <span className="rounded-md bg-[var(--floor-hover,#e6f2f6)] px-2 py-0.5 font-semibold text-[var(--floor-action,#155e75)]">
-              Cuenta abierta
+            <span className="rounded-md bg-[var(--floor-hover,#e6f2f6)] px-2 py-0.5 font-semibold tabular-nums text-[var(--floor-action,#155e75)]">
+              Abierta {openedTime}{elapsedLabel ? ` · ${elapsedLabel}` : ""}
             </span>
           </div>
 
@@ -687,7 +727,8 @@ export function FloorServiceWindow({
                   canPartialPay={canPartialPay}
                   lastPartialPayment={lastPartialPayment}
                   onUpdateLine={updateLine}
-                  onMarchRound={() => void run({ action: "march-round", ...identity })}
+                  onMarchRound={(round) => void run({ action: "march-round", ...identity, ...(round !== undefined ? { round } : {}) })}
+                  onDeliverRound={(round) => void run({ action: "deliver-all", ...identity, round })}
                   onDeliverAll={() => void run({ action: "deliver-all", ...identity })}
                   onPrintPartial={printPartialPayment}
                   onOpenCheckout={(tab) => {
@@ -736,9 +777,30 @@ function ServiceReceipt({ onClose, ...props }: ServiceReceiptProps) {
 function ServiceReceiptContent({ account, restaurantName, timeZone }: Omit<ServiceReceiptProps, "onClose">) {
   const time = account.closedAt ? new Intl.DateTimeFormat("es-AR", { timeZone, dateStyle: "short", timeStyle: "short" }).format(new Date(account.closedAt)) : "";
   const splitPayments = account.payments.length > 1 || account.payments.some((entry) => entry.splitMode !== "FULL");
+  const visibleNumber = formatVisibleReceiptNumber(account.receiptNumber);
+  const stayDuration = formatStayDuration(account.openedAt, account.closedAt);
+  const walkIn = isWalkInReservation(account);
+  const showCustomer = Boolean(account.customerName.trim() && account.customerName.trim() !== "Sin reserva");
+  const deliveredLines = account.lines.filter((line) => line.deliveredQuantity > 0);
+  const isEmptyClose = (account.totalCents ?? 0) === 0 && deliveredLines.length === 0;
+
   return <div className="space-y-4">
-    <header className="rounded-xl bg-[var(--floor-hover,#e6f2f6)] p-4"><ReceiptText size={22} aria-hidden="true" /><p className="mt-2 text-sm font-medium">{restaurantName}</p><h3 className="text-lg font-semibold">Recibo de consumo {account.receiptNumber != null && `#${account.receiptNumber}`}</h3><p className="mt-1 text-sm">{account.customerName} · {account.roomName} · {account.tableLabels.join(" + ")} · {account.partySize} {account.partySize === 1 ? "comensal" : "comensales"}</p><p className="mt-1 text-xs text-[var(--floor-muted,#4b6470)]">{time} · Reserva {account.reservationCode}</p></header>
-    <ul className="divide-y divide-[var(--floor-border,#cad9df)] text-sm">{account.lines.filter((line) => line.deliveredQuantity > 0).map((line) => <li key={line.id} className="flex items-start justify-between gap-3 py-2"><div><span>{line.deliveredQuantity} × {line.name}</span>{line.notes && <p className="text-xs text-[var(--floor-muted,#4b6470)] italic">Nota: {line.notes}</p>}</div><span className="shrink-0 tabular-nums">{amount(line.deliveredQuantity * line.unitPriceCents)}</span></li>)}</ul>
+    <header className="rounded-xl bg-[var(--floor-hover,#e6f2f6)] p-4">
+      <ReceiptText size={22} aria-hidden="true" />
+      <p className="mt-2 text-base font-bold text-[var(--floor-ink,#173642)]">{restaurantName}</p>
+      <h3 className="text-sm font-semibold text-[var(--floor-muted,#4b6470)]">
+        {visibleNumber ? `Comprobante ${visibleNumber}` : isEmptyClose ? "Cierre sin consumo" : "Comprobante de consumo"}
+      </h3>
+      <p className="mt-1.5 text-sm text-[var(--floor-ink,#173642)]">
+        {showCustomer ? `${account.customerName} · ` : ""}
+        {account.roomName} · {account.tableLabels.join(" + ")} · {account.partySize} {account.partySize === 1 ? "comensal" : "comensales"}
+      </p>
+      <p className="mt-1 text-xs text-[var(--floor-muted,#4b6470)]">
+        {time}
+        {account.assignedWaiterName ? ` · Camarero: ${account.assignedWaiterName}` : ""}
+      </p>
+    </header>
+    <ul className="divide-y divide-[var(--floor-border,#cad9df)] text-sm">{deliveredLines.map((line) => <li key={line.id} className="flex items-start justify-between gap-3 py-2"><div><span>{line.deliveredQuantity} × {line.name}</span>{line.notes && <p className="text-xs text-[var(--floor-muted,#4b6470)] italic">Nota: {line.notes}</p>}</div><span className="shrink-0 tabular-nums">{amount(line.deliveredQuantity * line.unitPriceCents)}</span></li>)}</ul>
     <div className="space-y-1.5 border-t border-[var(--floor-border,#cad9df)] pt-3 text-sm">
       <div className="flex justify-between text-xs text-[var(--floor-muted,#4b6470)]"><span>Subtotal entregado</span><span className="tabular-nums">{amount(account.deliveredCents)}</span></div>
       {account.discountCents > 0 && <div className="flex justify-between text-xs text-emerald-800"><span>Descuento {account.discountReason ? `(${account.discountReason})` : ""}</span><span className="tabular-nums">-{amount(account.discountCents)}</span></div>}
@@ -757,40 +819,54 @@ function ServiceReceiptContent({ account, restaurantName, timeZone }: Omit<Servi
           Cómo se dividió la cuenta ({account.payments.length} {account.payments.length === 1 ? "pago" : "pagos"})
         </h4>
         <ul className="space-y-2 text-xs">
-          {account.payments.map((entry) => (
-            <li key={entry.id} className="space-y-1 rounded-lg border border-[var(--floor-border,#cad9df)] bg-white p-2.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-semibold">{entry.receiptNumber} · {entry.payerLabel} ({splitModeLabels[entry.splitMode]})</span>
-                <span className="font-semibold tabular-nums">{amount(entry.totalCents)} · {paymentLabels[entry.paymentMethod]}</span>
-              </div>
-              {entry.items.length > 0 && (
-                <p className="text-[11px] text-[var(--floor-muted,#4b6470)]">
-                  Productos: {entry.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
-                </p>
-              )}
-              {(entry.discountCents > 0 || entry.tipCents > 0) && (
-                <p className="text-[11px] text-[var(--floor-muted,#4b6470)] tabular-nums">
-                  {entry.discountCents > 0 && `Descuento: -${amount(entry.discountCents)}${entry.discountReason ? ` (${entry.discountReason})` : ""}`}
-                  {entry.discountCents > 0 && entry.tipCents > 0 && " · "}
-                  {entry.tipCents > 0 && `Propina: +${amount(entry.tipCents)}`}
-                </p>
-              )}
-            </li>
-          ))}
+          {account.payments.map((entry) => {
+            const paymentLabel = formatVisibleReceiptNumber(entry.receiptNumber) ?? `Pago ${entry.sequence}`;
+            return (
+              <li key={entry.id} className="space-y-1 rounded-lg border border-[var(--floor-border,#cad9df)] bg-white p-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-semibold">{paymentLabel} · {entry.payerLabel} ({splitModeLabels[entry.splitMode]})</span>
+                  <span className="font-semibold tabular-nums">{amount(entry.totalCents)} · {paymentLabels[entry.paymentMethod]}</span>
+                </div>
+                {entry.items.length > 0 && (
+                  <p className="text-[11px] text-[var(--floor-muted,#4b6470)]">
+                    Productos: {entry.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                  </p>
+                )}
+                {(entry.discountCents > 0 || entry.tipCents > 0) && (
+                  <p className="text-[11px] text-[var(--floor-muted,#4b6470)] tabular-nums">
+                    {entry.discountCents > 0 && `Descuento: -${amount(entry.discountCents)}${entry.discountReason ? ` (${entry.discountReason})` : ""}`}
+                    {entry.discountCents > 0 && entry.tipCents > 0 && " · "}
+                    {entry.tipCents > 0 && `Propina: +${amount(entry.tipCents)}`}
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     )}
-    <p className="text-xs text-[var(--floor-muted,#4b6470)]">Recibo interno guardado para el cierre de caja.</p>
+    <footer data-receipt-footer className="mt-4 space-y-0.5 border-t border-zinc-100 pt-2.5 text-[10px] leading-relaxed text-zinc-400">
+      <p>Comprobante interno no fiscal{stayDuration ? ` · Permanencia: ${stayDuration}` : ""}</p>
+      <p className="break-all">
+        {!walkIn && account.reservationCode ? `Reserva: ${account.reservationCode} · ` : ""}
+        ID: {account.id}
+        {!visibleNumber && account.receiptNumber ? ` · Ref: ${account.receiptNumber}` : ""}
+      </p>
+    </footer>
   </div>;
 }
 
 function PartialPaymentReceipt({ payment, account, restaurantName, timeZone }: { payment: ServiceAccountPaymentView; account: ServiceAccountView; restaurantName: string; timeZone: string }) {
   const time = new Intl.DateTimeFormat("es-AR", { timeZone, dateStyle: "short", timeStyle: "short" }).format(new Date(payment.paidAt));
+  const visiblePaymentNumber = formatVisibleReceiptNumber(payment.receiptNumber);
+  const walkIn = isWalkInReservation(account);
   return (
     <div className="space-y-4">
       <header className="rounded-xl bg-[var(--floor-hover,#e6f2f6)] p-4">
-        <p className="text-sm font-medium">{restaurantName}</p>
-        <h3 className="text-lg font-semibold">Comprobante parcial {payment.receiptNumber}</h3>
+        <p className="text-base font-bold text-[var(--floor-ink,#173642)]">{restaurantName}</p>
+        <h3 className="text-sm font-semibold text-[var(--floor-muted,#4b6470)]">
+          Comprobante parcial {visiblePaymentNumber ?? ""}
+        </h3>
         <p className="mt-1 text-sm">{payment.payerLabel} · {account.roomName} · {account.tableLabels.join(" + ")}</p>
         <p className="mt-1 text-xs text-[var(--floor-muted,#4b6470)]">{time} · {splitModeLabels[payment.splitMode]}</p>
       </header>
@@ -813,6 +889,14 @@ function PartialPaymentReceipt({ payment, account, restaurantName, timeZone }: {
           <div className="text-right"><dt className="text-xs text-[var(--floor-muted,#4b6470)]">Medio de pago</dt><dd className="text-sm font-medium">{paymentLabels[payment.paymentMethod]}</dd></div>
         </dl>
       </div>
+      <footer data-receipt-footer className="mt-4 space-y-0.5 border-t border-zinc-100 pt-2.5 text-[10px] leading-relaxed text-zinc-400">
+        <p>Comprobante interno parcial no fiscal</p>
+        <p className="break-all">
+          {!walkIn && account.reservationCode ? `Reserva: ${account.reservationCode} · ` : ""}
+          ID: {payment.id}
+          {!visiblePaymentNumber && payment.receiptNumber ? ` · Ref: ${payment.receiptNumber}` : ""}
+        </p>
+      </footer>
     </div>
   );
 }

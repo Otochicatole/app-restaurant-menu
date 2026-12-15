@@ -659,7 +659,11 @@ describe("floor assignment interactions", () => {
     expect(within(kitchenPanel).getByText("Milanesa")).toBeTruthy();
     expect(within(kitchenPanel).getByText("Limonada")).toBeTruthy();
     expect(within(kitchenPanel).getByText("Nota: Sin sal")).toBeTruthy();
-    expect(within(kitchenPanel).getByRole("link", { name: "KDS" }).getAttribute("href")).toBe("/admin/restaurants/restaurant/kitchen");
+    expect(within(kitchenPanel).getByText("Listo para retirar")).toBeTruthy();
+    expect(within(kitchenPanel).getAllByText("Preparando").length).toBeGreaterThanOrEqual(2);
+    expect(within(kitchenPanel).getByRole("link", { name: "Pantalla cocina" }).getAttribute("href")).toBe("/admin/restaurants/restaurant/kitchen");
+    expect(within(kitchenPanel).queryByRole("button", { name: /Marcar listo/i })).toBeNull();
+    expect(within(kitchenPanel).queryByRole("button", { name: "Todo listo" })).toBeNull();
 
     // Station filtering
     const stationGroup = within(kitchenPanel).getByRole("group", { name: "Filtrar tickets por estación" });
@@ -670,8 +674,8 @@ describe("floor assignment interactions", () => {
     fireEvent.click(within(stationGroup).getByRole("button", { name: "Todos" }));
     expect(within(kitchenPanel).getByText("Milanesa")).toBeTruthy();
 
-    // Update kitchen status
-    fireEvent.click(within(kitchenPanel).getByRole("button", { name: "Entregar Milanesa" }));
+    // Update only ready items via Entregar listos (1)
+    fireEvent.click(within(kitchenPanel).getByRole("button", { name: "Entregar listos (1)" }));
     await waitFor(() => {
       const post = fetchMock.mock.calls.find((call) => call[1]?.method === "POST");
       expect(post).toBeTruthy();

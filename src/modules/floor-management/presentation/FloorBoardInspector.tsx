@@ -7,6 +7,12 @@ import { matchesNormalizedSearch } from "@/platform/text/search";
 import { transientButtonProps } from "@/ui/button-state";
 import { getJoinedTableGroups, type FloorAllocationView, type FloorLocation, type FloorPose } from "../contracts";
 import type { FloorTableCounts } from "./floor-table-summary";
+import {
+  isOccupiedTableState,
+  tableLegendItems,
+  tableStateVisuals,
+  type FloorTableOccupiedState,
+} from "./floor-table-status";
 import { FloorTableSummary } from "./FloorTableSummary";
 import { FloorKitchenTicketsPanel, deriveKitchenTickets } from "./FloorKitchenTicketsPanel";
 import { FloorServiceAccounts, type FloorServiceTarget } from "./FloorServiceWindow";
@@ -19,10 +25,11 @@ export type BoardInspectorTableItem = {
   label: string;
   capacity: number;
   locationId?: string;
-  state: "available" | "reserved" | "occupied";
+  state: "available" | "reserved" | "occupied" | FloorTableOccupiedState;
   partySize?: number;
   readyQuantity?: number;
   hasPartialPayments?: boolean;
+  elapsedLabel?: string;
   customerName?: string;
   waiterName?: string;
 };
@@ -53,6 +60,7 @@ type FloorBoardInspectorProps = {
   onRecoverGroup: (group: ServiceUnservedGroup) => void;
   onRefreshService: () => void;
   onUpdateKitchenStatus: (lineId: string, status: KitchenStatus) => Promise<void>;
+  onUpdateKitchenStatusBatch?: (lineIds: string[], status: KitchenStatus) => Promise<void>;
   onReleaseAllocation: (allocation: FloorAllocationView) => void;
   canReleaseAllocation: (allocation: FloorAllocationView) => boolean;
   serviceTargetsForAllocation: (allocation: FloorAllocationView) => FloorServiceTarget[];
@@ -72,23 +80,7 @@ function serviceTargetFromAccount(account: ServiceAccountView): FloorServiceTarg
   };
 }
 
-const stateMeta: Record<BoardInspectorTableItem["state"], { label: string; badgeClass: string; chipClass: string }> = {
-  available: {
-    label: "Libre",
-    badgeClass: "bg-[#e6f2f6] text-[#155e75] border-[#cad9df]",
-    chipClass: "text-[#155e75] bg-[#e6f2f6]",
-  },
-  reserved: {
-    label: "Reservada",
-    badgeClass: "bg-[#f8ebe2] text-[#8c4b2e] border-[#e7cab8]",
-    chipClass: "text-[#8c4b2e] bg-[#f8ebe2]",
-  },
-  occupied: {
-    label: "Ocupada",
-    badgeClass: "bg-[#dbeff5] text-[#0e4d63] border-[#9ec9d8]",
-    chipClass: "text-[#0e4d63] bg-[#dbeff5]",
-  },
-};
+const stateMeta = tableStateVisuals;
 
 export function FloorBoardInspector({
   activeTab,
@@ -116,6 +108,7 @@ export function FloorBoardInspector({
   onRecoverGroup,
   onRefreshService,
   onUpdateKitchenStatus,
+  onUpdateKitchenStatusBatch,
   onReleaseAllocation,
   canReleaseAllocation,
   serviceTargetsForAllocation,
@@ -133,7 +126,11 @@ export function FloorBoardInspector({
   const sectorNameById = new Map(sectors.map((sector) => [sector.id, sector.name]));
   const sortedTables = [...tables].sort((a, b) => a.label.localeCompare(b.label, "es-AR", { numeric: true }));
   const filteredTables = sortedTables.filter((table) => {
-    if (tableFilter !== "all" && table.state !== tableFilter) return false;
+    if (tableFilter === "occupied") {
+      if (!isOccupiedTableState(table.state)) return false;
+    } else if (tableFilter !== "all" && table.state !== tableFilter) {
+      return false;
+    }
     if (sectorFilter !== "all" && table.locationId !== sectorFilter) return false;
     const sectorName = (table.locationId && sectorNameById.get(table.locationId)) || "";
     return matchesNormalizedSearch(tableSearch, [table.label, table.customerName, sectorName]);
@@ -216,8 +213,16 @@ export function FloorBoardInspector({
         {visibleTab === "summary" && (
           <div className="space-y-4">
             {tableCounts && (
-              <section className="rounded-xl border border-[var(--floor-border,#cad9df)] bg-[#f7fbfc] p-3">
+              <section className="space-y-2.5 rounded-xl border border-[var(--floor-border,#cad9df)] bg-[#f7fbfc] p-3">
                 <FloorTableSummary embedded counts={tableCounts} />
+                <div aria-label="Referencia de colores" className="flex flex-wrap gap-x-2.5 gap-y-1 border-t border-[var(--floor-border,#dbe5e9)] pt-2">
+                  {tableLegendItems.map((item) => (
+                    <span key={item.key} className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--floor-muted,#4b6470)]">
+                      <span className={`h-2 w-2 rounded-full ${item.dotClass}`} aria-hidden="true" />
+                      {item.label}
+                    </span>
+                  ))}
+                </div>
               </section>
             )}
 
@@ -290,13 +295,13 @@ export function FloorBoardInspector({
                 <ul className="space-y-1.5">
                   {filteredTables.map((table) => {
                     const meta = stateMeta[table.state];
-                    const ready = Boolean(table.readyQuantity && table.readyQuantity > 0);
+                    const ready = table.state === "ready" || Boolean(table.readyQuantity && table.readyQuantity > 0);
                     const sectorName = table.locationId ? sectorNameById.get(table.locationId) : undefined;
                     const canTrigger = canUseService && (!historical || table.state !== "available");
                     const content = (
                       <>
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className={`inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border px-2 text-xs font-bold tabular-nums ${ready ? "border-emerald-400 bg-emerald-100 text-emerald-950" : meta.badgeClass}`}>
+                          <span className={`inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border px-2 text-xs font-bold tabular-nums ${meta.badgeClass}`}>
                             {table.label}
                           </span>
                           <div className="min-w-0">
@@ -314,27 +319,27 @@ export function FloorBoardInspector({
                             </p>
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {ready && (
-                            <span
-                              title="Platos listos para retirar"
-                              className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums"
-                            >
-                              <CheckCircle2 size={10} aria-hidden="true" />
-                              {table.readyQuantity}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <div className="flex items-center gap-1">
+                            {ready && Boolean(table.readyQuantity && table.readyQuantity > 0) && (
+                              <span
+                                title="Platos listos para retirar"
+                                className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums"
+                              >
+                                <CheckCircle2 size={10} aria-hidden="true" />
+                                {table.readyQuantity}
+                              </span>
+                            )}
+                            <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${meta.chipClass}`}>
+                              {meta.label}
+                            </span>
+                          </div>
+                          {table.elapsedLabel && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold tabular-nums text-[var(--floor-muted,#4b6470)]">
+                              <Clock3 size={10} aria-hidden="true" />
+                              {table.elapsedLabel}
                             </span>
                           )}
-                          {table.hasPartialPayments && (
-                            <span
-                              title="Cuenta con pagos parciales"
-                              className="inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900"
-                            >
-                              Parcial
-                            </span>
-                          )}
-                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${ready ? "bg-emerald-100 text-emerald-900" : meta.chipClass}`}>
-                            {meta.label}
-                          </span>
                         </div>
                       </>
                     );
@@ -347,16 +352,12 @@ export function FloorBoardInspector({
                             disabled={saving}
                             aria-label={`Gestionar mesa ${table.label}`}
                             onClick={() => onTableAction(table.id)}
-                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0e7490)] disabled:opacity-50 ${
-                              ready
-                                ? "border-emerald-400 bg-emerald-50/75 hover:border-emerald-500 hover:bg-emerald-100/75"
-                                : "border-[var(--floor-border,#cad9df)] bg-white hover:border-[var(--floor-border-hover,#9fb8c3)] hover:bg-[var(--floor-hover,#e6f2f6)]"
-                            }`}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0e7490)] disabled:opacity-50 ${meta.rowClass}`}
                           >
                             {content}
                           </button>
                         ) : (
-                          <div className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${ready ? "border-emerald-400 bg-emerald-50/75" : "border-[var(--floor-border,#cad9df)] bg-white/80"}`}>
+                          <div className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${meta.rowClass}`}>
                             {content}
                           </div>
                         )}
@@ -396,6 +397,7 @@ export function FloorBoardInspector({
             onRefresh={onRefreshService}
             onOpenService={onOpenService}
             onUpdateStatus={onUpdateKitchenStatus}
+            onUpdateStatusBatch={onUpdateKitchenStatusBatch}
           />
         )}
 

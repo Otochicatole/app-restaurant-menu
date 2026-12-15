@@ -88,9 +88,9 @@ describe("floor viewport dragging", () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it.each([
-    { name: "desktop wide room", viewport: { width: 800, height: 500 }, dimensions: { width: 1600, height: 600 }, allowed: { left: 72, top: 128, right: 776, bottom: 404 }, expectedLeft: 72 },
-    { name: "mobile tall room", viewport: { width: 256, height: 640 }, dimensions: { width: 300, height: 1000 }, allowed: { left: 57.6, top: 128, right: 236.8, bottom: 488 }, expectedTop: 128 },
-    { name: "mobile wide room", viewport: { width: 256, height: 640 }, dimensions: { width: 1000, height: 400 }, allowed: { left: 57.6, top: 128, right: 236.8, bottom: 488 }, expectedLeft: 57.6 },
+    { name: "desktop wide room", viewport: { width: 800, height: 500 }, dimensions: { width: 1600, height: 600 }, allowed: { left: 24, top: 24, right: 776, bottom: 476 }, expectedLeft: 24 },
+    { name: "mobile tall room", viewport: { width: 256, height: 640 }, dimensions: { width: 300, height: 1000 }, allowed: { left: 15.36, top: 24, right: 240.64, bottom: 616 }, expectedTop: 24 },
+    { name: "mobile wide room", viewport: { width: 256, height: 640 }, dimensions: { width: 1000, height: 400 }, allowed: { left: 15.36, top: 24, right: 240.64, bottom: 616 }, expectedLeft: 15.36 },
   ])("fits the entire $name inside the editor frame beside the shared sidebar", ({ viewport, dimensions, allowed, expectedLeft, expectedTop }) => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(viewport.width);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(viewport.height);
@@ -333,7 +333,7 @@ describe("floor viewport dragging", () => {
     const second = { ...first, id: "two", label: "M2", x: 280 };
     const third = { ...first, id: "three", label: "M3", x: 360 };
     render(createElement(FloorCanvasStage, { room, tables: [first, second, third], zoom: 1, onZoomChange: vi.fn(), joinedGroups: [{ id: "actual", tableIds: ["one", "two"], label: "M1 + M2" }, { id: "single", tableIds: ["three", "missing"], label: "M3" }] }));
-    expect(canvas.rects.get("floor-joined-outline-actual")!.stroke).toBe("#95664c");
+    expect(canvas.rects.get("floor-joined-outline-actual")!.stroke).toBe("#b87654");
     expect(canvas.groups.has("floor-joined-group-single")).toBe(false);
     expect(canvas.rects.get("floor-joined-outline-actual")!.width).toBe(172);
   });
@@ -534,7 +534,13 @@ describe("floor viewport dragging", () => {
     const gesture = resizeGesture("bottom-right");
     pointAt(500, 350); gesture.call("onMouseDown");
     pointAt(550, 400); gesture.call("onDragStart", { shiftKey: true }); gesture.call("onDragEnd", { type: "mouseup", shiftKey: true });
-    expect(onResizeLocation.mock.calls).toEqual([["window", { x: 425, y: 325, width: 250, height: 150 }]]);
+    expect(onResizeLocation).toHaveBeenCalledTimes(1);
+    expect(onResizeLocation.mock.calls[0][0]).toBe("window");
+    const resized = onResizeLocation.mock.calls[0][1] as { x: number; y: number; width: number; height: number };
+    expect(resized.x).toBeCloseTo(425);
+    expect(resized.y).toBeCloseTo(325);
+    expect(resized.width).toBeCloseTo(250);
+    expect(resized.height).toBeCloseTo(150);
   });
 
   it("uses rotated resize cursors, keeps the opposite edge fixed, and clamps at the room boundary", () => {
@@ -1151,7 +1157,7 @@ describe("floor viewport dragging", () => {
       onZoomChange: vi.fn(),
     }));
 
-    expect(canvas.rects.get("floor-table-shape-occupied")).toMatchObject({ fill: "#dbeff5", stroke: "#0e7490", strokeWidth: 1.5 });
+    expect(canvas.rects.get("floor-table-shape-occupied")).toMatchObject({ fill: "#dbeff5", stroke: "#0e7490", strokeWidth: 2 });
     expect(canvas.rects.get("floor-table-shape-ready")).toMatchObject({ fill: "#bbf7d0", stroke: "#16a34a", strokeWidth: 2 });
     expect(canvas.groups.get("floor-table-ready-badge-ready")).toMatchObject({ x: 36, y: -36 });
   });

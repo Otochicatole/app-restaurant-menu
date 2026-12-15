@@ -29,6 +29,14 @@ export const cashExpenseCategoryLabels: Record<CashExpenseCategory, string> = {
 export const kitchenStatusSchema = z.enum(["PENDING", "IN_PREP", "READY", "SERVED", "CANCELLED"]);
 export type KitchenStatus = z.infer<typeof kitchenStatusSchema>;
 
+export const kitchenStatusLabels: Record<KitchenStatus, string> = {
+  PENDING: "Por preparar",
+  IN_PREP: "Preparando",
+  READY: "Listo para retirar",
+  SERVED: "Entregado",
+  CANCELLED: "Anulado",
+};
+
 export const kitchenStationSchema = z.enum(["KITCHEN", "BAR"]);
 export type KitchenStation = z.infer<typeof kitchenStationSchema>;
 
@@ -154,15 +162,22 @@ export const serviceCommandSchema = z.discriminatedUnion("action", [
     action: z.literal("deliver-all"),
     accountId: id,
     expectedVersion: revision,
+    round: z.number().int().min(1).max(999).optional(),
   }),
   z.object({
     action: z.literal("march-round"),
     accountId: id,
     expectedVersion: revision,
+    round: z.number().int().min(1).max(999).optional(),
   }),
   z.object({
     action: z.literal("update-kitchen-status"),
     lineId: id,
+    status: kitchenStatusSchema,
+  }),
+  z.object({
+    action: z.literal("update-kitchen-status-batch"),
+    lineIds: z.array(id).min(1).max(100),
     status: kitchenStatusSchema,
   }),
   z.object({
@@ -321,6 +336,7 @@ export type ServiceAccountView = {
   roomId: string;
   roomName: string;
   reservationCode: string;
+  reservationSource?: string;
   customerName: string;
   partySize: number;
   assignedWaiterId: string | null;
@@ -477,6 +493,130 @@ export type ServiceCashReport = {
   totals: ServiceCashTotals;
   days: ServiceCashEventView[];
 };
+
+export type SalesReportKpis = {
+  grossSalesCents: number;
+  discountCents: number;
+  tipCents: number;
+  totalCollectedCents: number;
+  expensesCents: number;
+  netResultCents: number;
+  receiptCount: number;
+  totalGuests: number;
+  averageTicketCents: number;
+  averagePerGuestCents: number;
+  averageStayMinutes: number | null;
+  staySampleCount: number;
+  cancelledLinesCount: number;
+  cancelledAmountCents: number;
+};
+
+export type SalesReportDailyPoint = {
+  date: string;
+  totalCents: number;
+  expensesCents: number;
+  netCents: number;
+  receiptCount: number;
+  guests: number;
+};
+
+export type SalesReportHourlyPoint = {
+  hour: number;
+  label: string;
+  totalCents: number;
+  receiptCount: number;
+};
+
+export type SalesReportPaymentBreakdown = {
+  cashCents: number;
+  cardCents: number;
+  transferCents: number;
+  cashCount: number;
+  cardCount: number;
+  transferCount: number;
+  splitCount: number;
+};
+
+export type SalesReportStationBreakdown = {
+  kitchenUnits: number;
+  kitchenCents: number;
+  barUnits: number;
+  barCents: number;
+};
+
+export type SalesReportProductRow = {
+  name: string;
+  station: KitchenStation;
+  quantitySold: number;
+  revenueCents: number;
+  sharePercent: number;
+};
+
+export type SalesReportWaiterRow = {
+  waiterName: string;
+  receiptCount: number;
+  totalCents: number;
+  tipCents: number;
+  averageTicketCents: number;
+  averageStayMinutes: number | null;
+};
+
+export type SalesReportRoomRow = {
+  roomName: string;
+  receiptCount: number;
+  totalCents: number;
+  guests: number;
+  averageStayMinutes: number | null;
+};
+
+export type SalesReportView = {
+  today: string;
+  from: string;
+  to: string;
+  timeZone: string;
+  restaurantName: string;
+  kpis: SalesReportKpis;
+  paymentBreakdown: SalesReportPaymentBreakdown;
+  stationBreakdown: SalesReportStationBreakdown;
+  dailySeries: SalesReportDailyPoint[];
+  hourlyDistribution: SalesReportHourlyPoint[];
+  topProducts: SalesReportProductRow[];
+  byWaiter: SalesReportWaiterRow[];
+  byRoom: SalesReportRoomRow[];
+};
+
+export function isWalkInReservation(account: { reservationSource?: string | null; reservationCode: string }): boolean {
+  return account.reservationSource === "WALK_IN" || account.reservationCode.startsWith("SALA-");
+}
+
+export function formatVisibleReceiptNumber(receiptNumber: string | null | undefined): string | null {
+  if (!receiptNumber) return null;
+  const trimmed = receiptNumber.trim();
+  if (!trimmed || trimmed.startsWith("C-")) return null;
+  return trimmed;
+}
+
+export function computeStayMinutes(openedAt: string, closedAt: string | null | undefined): number | null {
+  if (!closedAt) return null;
+  const start = Date.parse(openedAt);
+  const end = Date.parse(closedAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  return Math.round((end - start) / 60_000);
+}
+
+export function formatDurationMinutes(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  if (safe < 1) return "<1m";
+  if (safe < 60) return `${safe}m`;
+  const hours = Math.floor(safe / 60);
+  const minutes = safe % 60;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${String(minutes).padStart(2, "0")}m`;
+}
+
+export function formatStayDuration(openedAt: string, closedAt: string | null | undefined): string | null {
+  const minutes = computeStayMinutes(openedAt, closedAt);
+  return minutes === null ? null : formatDurationMinutes(minutes);
+}
 
 export type ServiceCommandResult =
   | ServiceAccountView

@@ -9,6 +9,7 @@ import { FloorSectorResizeHandles, type FloorSectorResizePreview } from "./Floor
 import type { FloorSectorResizeGeometry } from "./floor-sector-resize";
 import { FLOOR_GRID_SIZE, snapSpanCenterToGrid, snapToGrid } from "./floor-grid";
 import { computeTableChairs, type TableChair } from "./floor-table-chairs";
+import { isOccupiedTableState, tableStateVisuals } from "./floor-table-status";
 
 const canvasPaint = {
   default: { board: "#fffdf7", edge: "#6b7067", grid: "#e7e5dc", sector: "#f1f3eb", sectorSelected: "#e8efe6", sectorEdge: "#8d9a85", sectorSelectedEdge: "#3d5934", sectorInk: "#46543e", wall: "#777c72", bar: "#bca98b", fixtureInk: "#383d34", table: "#e8dfc9", tableSelected: "#d6e8d4", tableUnavailable: "#e8e8e2", tableEdge: "#aaa28d", tableSelectedEdge: "#255f46", tableInk: "#313a2f", joinEdge: "#756b4f" },
@@ -84,13 +85,12 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     if (panning || placing || activeMarquee) return;
     setCursor(cursor ?? baseCursor);
   }, [panning, placing, activeMarquee, baseCursor, setCursor]);
-  const editorCompact = editorMode && size.width < 768;
   const gutters = fullScreen ? {
-    top: Math.min(128, size.height * 0.32),
-    bottom: Math.min(editorCompact ? 152 : 96, size.height * 0.24),
-    left: Math.min(72, size.width * 0.225),
-    right: Math.min(24, size.width * 0.075),
-  } : { top: 48, bottom: 48, left: 48, right: 48 };
+    top: Math.min(24, size.height * 0.06),
+    bottom: Math.min(24, size.height * 0.06),
+    left: Math.min(24, size.width * 0.06),
+    right: Math.min(24, size.width * 0.06),
+  } : { top: 24, bottom: 24, left: 24, right: 24 };
   const usable = { width: Math.max(1, size.width - gutters.left - gutters.right), height: Math.max(1, size.height - gutters.top - gutters.bottom) };
   const viewCenter = { x: gutters.left + usable.width / 2, y: gutters.top + usable.height / 2 };
   const fit = Math.min(usable.width / room.width, usable.height / room.height);
@@ -194,9 +194,9 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     return a && b && rect ? { distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), center: { x: (a.clientX + b.clientX) / 2 - rect.left, y: (a.clientY + b.clientY) / 2 - rect.top } } : null;
   };
   const zoomAt = (point: { x: number; y: number }, next: number, world = { x: (point.x - offset.x) / scale, y: (point.y - offset.y) / scale }) => {
-    const value = Math.min(4, Math.max(1, next));
+    const value = Math.min(4, Math.max(0.6, next));
     const nextScale = fit * value;
-    setPan(value === 1 ? { x: 0, y: 0 } : { x: point.x - world.x * nextScale - (viewCenter.x - room.width * nextScale / 2), y: point.y - world.y * nextScale - (viewCenter.y - room.height * nextScale / 2) });
+    setPan(Math.abs(value - 1) < 0.001 ? { x: 0, y: 0 } : { x: point.x - world.x * nextScale - (viewCenter.x - room.width * nextScale / 2), y: point.y - world.y * nextScale - (viewCenter.y - room.height * nextScale / 2) });
     onZoomChange(value);
   };
   const snapCenter = (point: Point, dimensions: { width: number; height: number }): Point =>
@@ -500,8 +500,12 @@ function JoinedTables({ group, tables, selectedIds, paint, onSelect, onContextMe
   const height = Math.max(...bounds.map((bound) => bound.bottom)) + 6 - top;
   const selected = tables.every((table) => selectedIds.includes(table.id) || table.state === "selected");
   const reserved = tables.some((table) => table.state === "reserved");
-  const ready = tables.some((table) => table.state !== "unavailable" && table.active && Boolean(table.readyQuantity && table.readyQuantity > 0));
-  const stroke = selected ? paint.tableSelectedEdge : ready ? "#16a34a" : reserved ? "#95664c" : paint.joinEdge;
+  const ready = tables.some((table) => table.state !== "unavailable" && table.active && (table.state === "ready" || Boolean(table.readyQuantity && table.readyQuantity > 0)));
+  const occupiedTable = tables.find((table) => isOccupiedTableState(table.state));
+  const occupiedStroke = occupiedTable?.state && occupiedTable.state in tableStateVisuals
+    ? tableStateVisuals[occupiedTable.state as keyof typeof tableStateVisuals].stroke
+    : undefined;
+  const stroke = selected ? paint.tableSelectedEdge : ready ? "#16a34a" : occupiedStroke ? occupiedStroke : reserved ? "#b87654" : paint.joinEdge;
   const labelWidth = Math.max(width, 160);
   const labelX = (width - labelWidth) / 2;
   const listening = Boolean(onSelect || onContextMenu);
@@ -518,14 +522,23 @@ function JoinedTables({ group, tables, selectedIds, paint, onSelect, onContextMe
 
 function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onCursor, paint, onSelect, onSelectIndividual, onOpenService, onContextMenu, onDragStart, onDragMove, onDragEnd }: { table: FloorCanvasTable; chairs: TableChair[]; selected: boolean; selecting: boolean; draggable: boolean; hoverCursor: string | null; onCursor: (cursor: string | null) => void; paint: CanvasPaint; onSelect: (additive: boolean) => void; onSelectIndividual?: () => void; onOpenService?: () => void; onContextMenu?: (point: { x: number; y: number }) => void; onDragStart: (node: Konva.Node) => void; onDragMove: (node: Konva.Node) => void; onDragEnd: (node: Konva.Node) => void }) {
   const gesture = useRef({ dragged: false, selectedOnPress: false });
-  const occupied = table.state === "occupied";
-  const reserved = table.state === "reserved";
   const unavailable = table.state === "unavailable" || !table.active;
-  const ready = !unavailable && Boolean(table.readyQuantity && table.readyQuantity > 0);
-  const fill = selected ? paint.tableSelected : ready ? "#bbf7d0" : occupied ? "#dbeff5" : reserved ? "#f0d6c4" : unavailable ? paint.tableUnavailable : paint.table;
-  const stroke = selected ? paint.tableSelectedEdge : ready ? "#16a34a" : occupied ? "#0e7490" : reserved ? "#95664c" : paint.tableEdge;
-  const ink = ready ? "#14532d" : paint.tableInk;
+  const ready = !unavailable && (table.state === "ready" || Boolean(table.readyQuantity && table.readyQuantity > 0));
+  const reserved = table.state === "reserved";
+  const occupied = isOccupiedTableState(table.state);
+  const visualKey = ready
+    ? "ready"
+    : table.state && table.state in tableStateVisuals
+      ? (table.state as keyof typeof tableStateVisuals)
+      : undefined;
+  const visual = visualKey ? tableStateVisuals[visualKey] : undefined;
+  const useCustomVisual = !selected && !unavailable && Boolean(visual && (visualKey !== "available" || occupied || reserved));
+  const fill = selected ? paint.tableSelected : unavailable ? paint.tableUnavailable : useCustomVisual ? visual!.fill : paint.table;
+  const stroke = selected ? paint.tableSelectedEdge : useCustomVisual ? visual!.stroke : paint.tableEdge;
+  const ink = useCustomVisual ? visual!.ink : paint.tableInk;
   const subLabel = table.subtitle ?? (table.partySize ? `${table.partySize}p` : `${table.capacity}p`);
+  const showThreeLines = Boolean(table.elapsedLabel) && Math.min(table.width, table.height) >= 74;
+  const compactSubLabel = !showThreeLines && table.elapsedLabel ? `${subLabel} · ${table.elapsedLabel}` : subLabel;
   const bounds = elementBounds(table);
   const halfWidth = (bounds.right - bounds.left) / 2;
   const halfHeight = (bounds.bottom - bounds.top) / 2;
@@ -562,19 +575,29 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
         </Group>
       ))}
     </Group>
-    {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : ready ? 2 : 1.5} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={6} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : ready ? 2 : 1.5} />}
+    {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={6} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} />}
     <Group rotation={-table.rotation} listening={false}>
-      <Text x={-60} y={-12} width={120} align="center" text={table.label} fontSize={15} fontStyle="bold" fill={ink} />
-      <Text x={-60} y={5} width={120} align="center" text={subLabel} fontSize={10} fill={ink} opacity={0.85} />
-      {ready && (
+      {showThreeLines ? (
+        <>
+          <Text x={-60} y={-20} width={120} align="center" text={table.label} fontSize={14} fontStyle="bold" fill={ink} />
+          <Text x={-60} y={-3} width={120} align="center" text={subLabel} fontSize={10} fill={ink} opacity={0.88} />
+          <Text x={-60} y={11} width={120} align="center" text={table.elapsedLabel} fontSize={10} fontStyle="bold" fill={ink} opacity={0.95} />
+        </>
+      ) : (
+        <>
+          <Text x={-60} y={-12} width={120} align="center" text={table.label} fontSize={15} fontStyle="bold" fill={ink} />
+          <Text x={-60} y={5} width={120} align="center" text={compactSubLabel} fontSize={10} fill={ink} opacity={0.85} />
+        </>
+      )}
+      {ready && Boolean(table.readyQuantity && table.readyQuantity > 0) && (
         <Group id={`floor-table-ready-badge-${table.id}`} x={readyBadgePosition.x} y={readyBadgePosition.y}>
           <Circle radius={10} fill="#15803d" stroke="#ffffff" strokeWidth={1.5} />
           <Text x={-10} y={-5} width={20} align="center" text={String(table.readyQuantity)} fontSize={10} fontStyle="bold" fill="#ffffff" />
         </Group>
       )}
-      {table.hasPartialPayments && (
+      {table.hasPartialPayments && table.state !== "partial_payment" && (
         <Group x={-18} y={-18}>
-          <Circle radius={6} fill="#d97706" stroke="#ffffff" strokeWidth={1.5} />
+          <Circle radius={6} fill="#7c3aed" stroke="#ffffff" strokeWidth={1.5} />
         </Group>
       )}
     </Group>

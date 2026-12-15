@@ -31,6 +31,11 @@ const kitchenCommandSchema = z.discriminatedUnion("action", [
     status: z.enum(["PENDING", "IN_PREP", "READY", "SERVED", "CANCELLED"]),
   }),
   z.object({
+    action: z.literal("update-kitchen-status-batch"),
+    lineIds: z.array(z.string().min(1)).min(1).max(100),
+    status: z.enum(["PENDING", "IN_PREP", "READY", "SERVED", "CANCELLED"]),
+  }),
+  z.object({
     action: z.literal("deliver-all"),
     accountId: z.string().min(1),
     expectedVersion: z.number().int().nonnegative(),

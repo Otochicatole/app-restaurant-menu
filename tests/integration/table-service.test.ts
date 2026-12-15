@@ -96,7 +96,7 @@ describe("table service in SQLite", () => {
     const separate = await open(allocation.id, 2);
     expect(separate.tableIds).toEqual([tableIds[2]]);
     const firstReceipt = accountView(await service.execute(restaurantId, actor, { action: "checkout", accountId: joined.id, expectedVersion: joined.version }, now));
-    expect(firstReceipt).toMatchObject({ businessDate: date, totalCents: 0, paymentMethod: null, receiptNumber: `C-${joined.id}` });
+    expect(firstReceipt).toMatchObject({ businessDate: date, totalCents: 0, paymentMethod: null, receiptNumber: "N° 00001" });
     expect(await first.tableReservation.findUnique({ where: { id: allocation.reservationId } })).toMatchObject({ status: "CONFIRMED" });
     const activeTables = await first.reservationAllocationTable.findMany({ where: { allocationId: allocation.id, releasedAt: null } });
     expect(activeTables.map(({ tableId }) => tableId)).toEqual([tableIds[2]]);
@@ -592,7 +592,7 @@ describe("table service in SQLite", () => {
     expect(partial1.payments).toHaveLength(1);
     expect(partial1.payments[0]).toMatchObject({
       sequence: 1,
-      receiptNumber: `C-${opened.id}-P1`,
+      receiptNumber: "N° 00001-P1",
       splitMode: "BY_ITEMS",
       payerLabel: "Ana",
       paymentMethod: "CASH",
@@ -672,5 +672,52 @@ describe("table service in SQLite", () => {
 
     expect(ordered.lines.find((line) => line.name === "Fernet con Coca")?.station).toBe("BAR");
     expect(ordered.lines.find((line) => line.name === "Bife de chorizo")?.station).toBe("KITCHEN");
+  });
+
+  it("delivers one pedido (round) at a time with deliver-all round filtering", async () => {
+    const allocation = await visit();
+    const opened = await open(allocation.id);
+
+    const afterRound1 = accountView(await service.execute(restaurantId, actor, {
+      action: "confirm-order",
+      accountId: opened.id,
+      expectedVersion: opened.version,
+      items: [
+        { name: "Coca", unitPriceCents: 1500, quantity: 1, station: "BAR" },
+        { name: "Empanada", unitPriceCents: 2000, quantity: 2, station: "KITCHEN" },
+      ],
+    }, now));
+    const afterRound2 = accountView(await service.execute(restaurantId, actor, {
+      action: "confirm-order",
+      accountId: afterRound1.id,
+      expectedVersion: afterRound1.version,
+      items: [
+        { name: "Postre", unitPriceCents: 3500, quantity: 1, station: "KITCHEN" },
+      ],
+    }, now));
+
+    const afterDeliverRound1 = accountView(await service.execute(restaurantId, actor, {
+      action: "deliver-all",
+      accountId: afterRound2.id,
+      expectedVersion: afterRound2.version,
+      round: 1,
+    }, now));
+
+    const round1Lines = afterDeliverRound1.lines.filter((line) => line.round === 1);
+    const round2Lines = afterDeliverRound1.lines.filter((line) => line.round === 2);
+    expect(round1Lines.every((line) => line.kitchenStatus === "SERVED" && line.deliveredQuantity === line.quantity)).toBe(true);
+    expect(round2Lines.every((line) => line.kitchenStatus === "PENDING" && line.deliveredQuantity === 0)).toBe(true);
+    expect(afterDeliverRound1.pendingQuantity).toBe(1);
+    expect(afterDeliverRound1.auditLogs.some((log) => log.summary.includes("Pedido #1"))).toBe(true);
+
+    const afterDeliverRound2 = accountView(await service.execute(restaurantId, actor, {
+      action: "deliver-all",
+      accountId: afterDeliverRound1.id,
+      expectedVersion: afterDeliverRound1.version,
+      round: 2,
+    }, now));
+
+    expect(afterDeliverRound2.pendingQuantity).toBe(0);
+    expect(afterDeliverRound2.lines.every((line) => line.kitchenStatus === "SERVED")).toBe(true);
   });
 });

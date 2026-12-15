@@ -3,22 +3,21 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  Check,
   CheckCheck,
   ChefHat,
   Clock,
   ExternalLink,
-  Flame,
   ReceiptText,
   RotateCw,
   Wine,
 } from "lucide-react";
-import type {
-  KitchenStation,
-  KitchenStatus,
-  KitchenTicketLine,
-  KitchenTicketView,
-  ServiceAccountView,
+import {
+  kitchenStatusLabels,
+  type KitchenStation,
+  type KitchenStatus,
+  type KitchenTicketLine,
+  type KitchenTicketView,
+  type ServiceAccountView,
 } from "@/modules/reservation-management/contracts";
 import { transientButtonProps } from "@/ui/button-state";
 import { floorSecondaryButtonClass } from "./floor-ui";
@@ -83,19 +82,12 @@ export function deriveKitchenTickets(accounts: ServiceAccountView[]): KitchenTic
 }
 
 const statusMeta: Record<KitchenStatus, { label: string; className: string }> = {
-  PENDING: { label: "Pendiente", className: "border border-zinc-200 bg-zinc-100 text-zinc-700" },
-  IN_PREP: { label: "En marcha", className: "border border-amber-200 bg-amber-50 text-amber-900" },
-  READY: { label: "Listo", className: "border border-emerald-200 bg-emerald-50 text-emerald-800" },
-  SERVED: { label: "Servido", className: "border border-zinc-200 bg-zinc-50 text-zinc-400 line-through" },
-  CANCELLED: { label: "Anulado", className: "border border-red-200 bg-red-50 text-red-700 line-through" },
+  PENDING: { label: kitchenStatusLabels.PENDING, className: "border border-zinc-200 bg-zinc-100 text-zinc-700" },
+  IN_PREP: { label: kitchenStatusLabels.IN_PREP, className: "border border-amber-200 bg-amber-50 text-amber-900" },
+  READY: { label: kitchenStatusLabels.READY, className: "border border-emerald-300 bg-emerald-100 text-emerald-900 font-semibold" },
+  SERVED: { label: kitchenStatusLabels.SERVED, className: "border border-zinc-200 bg-zinc-50 text-zinc-400 line-through" },
+  CANCELLED: { label: kitchenStatusLabels.CANCELLED, className: "border border-red-200 bg-red-50 text-red-700 line-through" },
 };
-
-function lineAction(status: KitchenStatus): { next: KitchenStatus; label: string } | null {
-  if (status === "PENDING") return { next: "IN_PREP", label: "Marchar" };
-  if (status === "IN_PREP") return { next: "READY", label: "Listo" };
-  if (status === "READY") return { next: "SERVED", label: "Entregar" };
-  return null;
-}
 
 function accountTargetFromTicket(accountById: Map<string, ServiceAccountView>, ticket: KitchenTicketView): FloorServiceTarget | null {
   const account = accountById.get(ticket.accountId);
@@ -121,6 +113,7 @@ export function FloorKitchenTicketsPanel({
   onRefresh,
   onOpenService,
   onUpdateStatus,
+  onUpdateStatusBatch,
 }: {
   accounts: ServiceAccountView[];
   loading: boolean;
@@ -131,6 +124,7 @@ export function FloorKitchenTicketsPanel({
   onRefresh: () => void;
   onOpenService: (target: FloorServiceTarget) => void;
   onUpdateStatus: (lineId: string, status: KitchenStatus) => Promise<void>;
+  onUpdateStatusBatch?: (lineIds: string[], status: KitchenStatus) => Promise<void>;
 }) {
   const [stationFilter, setStationFilter] = useState<"ALL" | KitchenStation>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "READY" | "ACTIVE">("ALL");
@@ -171,15 +165,25 @@ export function FloorKitchenTicketsPanel({
       }
       return { ticket, lines: stationLines };
     })
-    .filter((entry): entry is { ticket: KitchenTicketView; lines: KitchenTicketLine[] } => entry !== null);
+    .filter((entry): entry is { ticket: KitchenTicketView; lines: KitchenTicketLine[] } => entry !== null)
+    .sort((a, b) => {
+      const aReady = a.lines.some((line) => line.kitchenStatus === "READY") ? 0 : 1;
+      const bReady = b.lines.some((line) => line.kitchenStatus === "READY") ? 0 : 1;
+      if (aReady !== bReady) return aReady - bReady;
+      return a.ticket.createdAt.localeCompare(b.ticket.createdAt);
+    });
 
   const runStatusUpdate = async (lineIds: string[], status: KitchenStatus, lockKey: string) => {
-    if (historical || busy || updatingId) return;
+    if (historical || busy || updatingId || !lineIds.length) return;
     setActionError(null);
     setUpdatingId(lockKey);
     try {
-      for (const lineId of lineIds) {
-        await onUpdateStatus(lineId, status);
+      if (lineIds.length > 1 && onUpdateStatusBatch) {
+        await onUpdateStatusBatch(lineIds, status);
+      } else {
+        for (const lineId of lineIds) {
+          await onUpdateStatus(lineId, status);
+        }
       }
     } catch (failure) {
       setActionError(failure instanceof Error ? failure.message : "No se pudo actualizar el ticket.");
@@ -192,11 +196,11 @@ export function FloorKitchenTicketsPanel({
     <section aria-label="Tickets de cocina y barra" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-bold text-[var(--floor-ink,#173642)]">Tickets de cocina</h2>
+          <h2 className="text-sm font-bold text-[var(--floor-ink,#173642)]">Cocina y barra</h2>
           {readyLineCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 tabular-nums">
               <CheckCheck size={12} aria-hidden="true" />
-              {readyLineCount} {readyLineCount === 1 ? "listo" : "listos"}
+              {readyLineCount} para retirar
             </span>
           )}
         </div>
@@ -204,10 +208,11 @@ export function FloorKitchenTicketsPanel({
           {kitchenHref && (
             <Link
               href={kitchenHref}
+              title="Abrir pantalla completa de Cocina y Barra"
               className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--floor-border,#cad9df)] bg-white px-2.5 text-[11px] font-semibold text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]"
             >
               <ExternalLink size={12} aria-hidden="true" />
-              KDS
+              Pantalla cocina
             </Link>
           )}
           <button
@@ -253,8 +258,8 @@ export function FloorKitchenTicketsPanel({
           {(
             [
               { id: "ALL", label: "Todos" },
-              { id: "ACTIVE", label: "En prep." },
-              { id: "READY", label: "Listos" },
+              { id: "ACTIVE", label: "Preparando" },
+              { id: "READY", label: "Para retirar" },
             ] as const
           ).map((option) => (
             <button
@@ -304,6 +309,9 @@ export function FloorKitchenTicketsPanel({
             const activeIds = lines
               .filter((line) => line.kitchenStatus === "PENDING" || line.kitchenStatus === "IN_PREP")
               .map((line) => line.id);
+            const unservedIds = lines
+              .filter((line) => line.kitchenStatus !== "SERVED" && line.kitchenStatus !== "CANCELLED")
+              .map((line) => line.id);
             const target = accountTargetFromTicket(accountById, ticket);
             const isReadyBorder = readyIds.length > 0 && activeIds.length === 0;
 
@@ -321,7 +329,7 @@ export function FloorKitchenTicketsPanel({
                         Mesa {ticket.tableLabels.join(" + ")}
                       </span>
                       <span className="rounded-md border border-[var(--floor-border,#cad9df)] bg-white px-1.5 py-0.5 text-[10px] font-bold text-[var(--floor-muted,#4b6470)] tabular-nums">
-                        Tanda {ticket.round}
+                        Pedido #{ticket.round}
                       </span>
                       {minutes !== null && (
                         <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${timeBadgeClass}`}>
@@ -351,15 +359,26 @@ export function FloorKitchenTicketsPanel({
                   {lines.map((line) => {
                     const pendingQty = line.quantity - line.cancelledQuantity;
                     const meta = statusMeta[line.kitchenStatus];
-                    const nextAction = !historical ? lineAction(line.kitchenStatus) : null;
+                    const canServeDirect = !historical && line.kitchenStatus !== "SERVED" && line.kitchenStatus !== "CANCELLED";
+                    const isReady = line.kitchenStatus === "READY";
                     const lock = busy || updatingId !== null;
                     return (
-                      <li key={line.id} className="flex items-start justify-between gap-2 py-2 text-xs">
+                      <li
+                        key={line.id}
+                        className={`flex items-start justify-between gap-2 py-2 text-xs ${
+                          isReady ? "-mx-3 bg-emerald-50/75 px-3" : ""
+                        }`}
+                      >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-bold text-[var(--floor-ink,#173642)] tabular-nums">{pendingQty}×</span>
                             <span className={line.kitchenStatus === "SERVED" ? "text-zinc-400 line-through" : "font-medium text-[var(--floor-ink,#173642)]"}>
                               {line.name}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${meta.className}`}>
+                              {meta.label}
                             </span>
                             {stationFilter === "ALL" && (
                               <span
@@ -373,27 +392,27 @@ export function FloorKitchenTicketsPanel({
                             )}
                           </div>
                           {line.notes && (
-                            <p className="mt-0.5 text-[11px] italic text-[var(--floor-muted,#4b6470)]">
+                            <p className="mt-1 text-[11px] italic text-[var(--floor-muted,#4b6470)]">
                               Nota: {line.notes}
                             </p>
                           )}
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${meta.className}`}>
-                            {meta.label}
-                          </span>
-                          {nextAction && (
+                        <div className="flex shrink-0 items-center gap-1">
+                          {canServeDirect && (
                             <button
                               type="button"
                               disabled={lock}
-                              aria-label={`${nextAction.label} ${line.name}`}
-                              onClick={() => void runStatusUpdate([line.id], nextAction.next, line.id)}
-                              className="inline-flex h-6 items-center gap-0.5 rounded-md border border-[var(--floor-action,#155e75)] bg-[var(--floor-action,#155e75)] px-2 text-[10px] font-semibold text-white hover:bg-[var(--floor-action-hover,#0e4d63)] disabled:opacity-50"
+                              aria-label={`Entregar ${line.name}`}
+                              title={isReady ? "Confirmar entrega en mesa" : "Marcar entregado directamente en mesa"}
+                              onClick={() => void runStatusUpdate([line.id], "SERVED", line.id)}
+                              className={
+                                isReady
+                                  ? "inline-flex h-7 items-center gap-1 rounded-md bg-emerald-700 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                                  : "inline-flex h-7 items-center gap-1 rounded-md border border-[var(--floor-border,#cad9df)] bg-white px-2 text-[11px] font-medium text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)] disabled:opacity-50"
+                              }
                             >
-                              {nextAction.next === "IN_PREP" && <Flame size={10} aria-hidden="true" />}
-                              {nextAction.next === "READY" && <Check size={10} aria-hidden="true" />}
-                              {nextAction.next === "SERVED" && <CheckCheck size={10} aria-hidden="true" />}
-                              {nextAction.label}
+                              <CheckCheck size={11} aria-hidden="true" />
+                              Entregar
                             </button>
                           )}
                         </div>
@@ -402,28 +421,47 @@ export function FloorKitchenTicketsPanel({
                   })}
                 </ul>
 
-                {!historical && (activeIds.length > 0 || readyIds.length > 0) && (
+                {!historical && unservedIds.length > 0 && (
                   <div className="flex flex-wrap justify-end gap-1.5 border-t border-[var(--floor-border,#cad9df)] bg-[#fafcfd] px-3 py-2">
-                    {activeIds.length > 0 && (
+                    {readyIds.length > 0 && activeIds.length > 0 ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy || updatingId !== null}
+                          onClick={() => void runStatusUpdate(readyIds, "SERVED", `served-ready:${ticket.id}`)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md bg-emerald-700 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        >
+                          <CheckCheck size={12} aria-hidden="true" />
+                          Entregar listos ({readyIds.length})
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || updatingId !== null}
+                          onClick={() => void runStatusUpdate(unservedIds, "SERVED", `served:${ticket.id}`)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--floor-border,#cad9df)] bg-white px-2.5 text-[11px] font-semibold text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)] disabled:opacity-50"
+                        >
+                          Entregar todo
+                        </button>
+                      </>
+                    ) : readyIds.length > 0 ? (
                       <button
                         type="button"
                         disabled={busy || updatingId !== null}
-                        onClick={() => void runStatusUpdate(activeIds, "READY", `ready:${ticket.id}`)}
-                        className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
-                      >
-                        <Check size={12} aria-hidden="true" />
-                        Todo listo
-                      </button>
-                    )}
-                    {readyIds.length > 0 && (
-                      <button
-                        type="button"
-                        disabled={busy || updatingId !== null}
-                        onClick={() => void runStatusUpdate(readyIds, "SERVED", `served:${ticket.id}`)}
-                        className="inline-flex h-7 items-center gap-1 rounded-md bg-[var(--floor-action,#155e75)] px-2.5 text-[11px] font-semibold text-white hover:bg-[var(--floor-action-hover,#0e4d63)] disabled:opacity-50"
+                        onClick={() => void runStatusUpdate(unservedIds, "SERVED", `served:${ticket.id}`)}
+                        className="inline-flex h-7 items-center gap-1 rounded-md bg-emerald-700 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                       >
                         <CheckCheck size={12} aria-hidden="true" />
-                        Entregar listos
+                        Entregar a mesa
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy || updatingId !== null}
+                        onClick={() => void runStatusUpdate(unservedIds, "SERVED", `served:${ticket.id}`)}
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--floor-border,#cad9df)] bg-white px-2.5 text-[11px] font-semibold text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)] disabled:opacity-50"
+                      >
+                        <CheckCheck size={12} aria-hidden="true" />
+                        Entregar todo
                       </button>
                     )}
                   </div>

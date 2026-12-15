@@ -5,14 +5,15 @@ import type { ServiceStockPort, StockStatus } from "@/modules/inventory-manageme
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "@/platform/application/errors";
 import { withSqliteTransaction } from "@/platform/database/sqlite-transaction";
 import {
-  cashExpenseCategorySchema, cashExpensePaymentMethodSchema,
+  cashExpenseCategorySchema, cashExpensePaymentMethodSchema, kitchenStatusLabels,
   serviceAuditActionSchema, serviceAuditSeveritySchema, serviceCashRangeSchema, serviceCommandSchema, servicePaymentMethodSchema, serviceSplitModeSchema,
-  type KitchenSnapshot, type KitchenStatus, type KitchenStation, type KitchenTicketView,
+  type KitchenSnapshot, type KitchenStatus, type KitchenStation, type KitchenTicketView, type SalesReportView,
   type ServiceAccountAuditLogView, type ServiceAccountPaymentItemView, type ServiceAccountPaymentView, type ServiceAccountView,
   type ServiceAuditAction, type ServiceAuditSeverity, type ServiceCashEventView, type ServiceCashExpenseView, type ServiceCashReport, type ServiceCashTotals,
   type ServiceCommand, type ServiceCommandResult, type ServiceDraftRemovalInput, type ServicePaymentMethod,
   type ServiceProductView, type ServiceSnapshot, type ServiceUnservedGroup, type StaffMemberView, type StaffRole,
 } from "../service-contracts";
+import { buildSalesReport } from "../domain/sales-report";
 import { syncReservationAllocation } from "./floor-allocations";
 
 type Database = PrismaClient | Prisma.TransactionClient;
@@ -22,7 +23,7 @@ const accountInclude = {
   tables: { orderBy: [{ label: "asc" }, { tableId: "asc" }] },
   payments: { orderBy: [{ sequence: "asc" }, { id: "asc" }] },
   auditLogs: { orderBy: [{ sequence: "asc" }, { createdAt: "asc" }, { id: "asc" }] },
-  allocation: { select: { reservation: { select: { partySize: true } } } },
+  allocation: { select: { reservation: { select: { partySize: true, source: true } } } },
 } satisfies Prisma.ServiceAccountInclude;
 type AccountRow = Prisma.ServiceAccountGetPayload<{ include: typeof accountInclude }>;
 const allocationInclude = {
@@ -290,6 +291,7 @@ function toAccount(row: AccountRow): ServiceAccountView {
   const paidSubtotalCents = payments.reduce((sum, payment) => sum + payment.subtotalCents, 0);
   const remainingCents = closedAt ? 0 : Math.max(0, totals.deliveredCents - paidSubtotalCents);
   const partySize = row.allocation?.reservation?.partySize ?? 2;
+  const reservationSource = row.allocation?.reservation?.source ?? (reservationCode.startsWith("SALA-") ? "WALK_IN" : "ADMIN");
   const auditLogs: ServiceAccountAuditLogView[] = row.auditLogs.map((entry) => ({
     id: entry.id,
     sequence: entry.sequence,
@@ -307,7 +309,7 @@ function toAccount(row: AccountRow): ServiceAccountView {
   const recordedAlertCount = auditLogs.filter((entry) => entry.severity === "WARNING").length;
   const legacyHasAlerts = cancellationCount > 0 || (discountCents ?? 0) > 0;
   const auditAlertCount = recordedAlertCount > 0 ? recordedAlertCount : legacyHasAlerts ? 1 : 0;
-  return { id, allocationId, reservationId, roomId, roomName, reservationCode, customerName, partySize,
+  return { id, allocationId, reservationId, roomId, roomName, reservationCode, reservationSource, customerName, partySize,
     assignedWaiterId: assignedWaiterId ?? null, assignedWaiterName: assignedWaiterName ?? null, version,
     openedAt: openedAt.toISOString(), closedAt: closedAt?.toISOString() ?? null, businessDate,
     paymentMethod: paymentMethod === null ? null : servicePaymentMethodSchema.parse(paymentMethod), totalCents, receiptNumber,
@@ -861,9 +863,12 @@ async function updateLine(tx: Prisma.TransactionClient, restaurantId: string, ac
 async function deliverAll(tx: Prisma.TransactionClient, restaurantId: string, actorId: string, command: Command<"deliver-all">, now: Date) {
   const account = await findAccount(tx, restaurantId, command.accountId);
   await updateAccount(tx, account, command.expectedVersion);
+  const targetLines = command.round === undefined
+    ? account.lines
+    : account.lines.filter((line) => (line.round ?? 1) === command.round);
   let deliveredUnits = 0;
   let deliveredLines = 0;
-  for (const line of account.lines) {
+  for (const line of targetLines) {
     const unserved = line.quantity - line.cancelledQuantity;
     if (unserved > line.deliveredQuantity) {
       deliveredUnits += unserved - line.deliveredQuantity;
@@ -875,11 +880,17 @@ async function deliverAll(tx: Prisma.TransactionClient, restaurantId: string, ac
     }
   }
   if (deliveredUnits > 0) {
+    const summary = command.round !== undefined
+      ? `Entregó Pedido #${command.round} (${deliveredLines} ${deliveredLines === 1 ? "ítem" : "ítems"}, ${deliveredUnits} uds.)`
+      : `Entregó todos los pendientes (${deliveredLines} ${deliveredLines === 1 ? "línea" : "líneas"}, ${deliveredUnits} uds.)`;
+    const details: Record<string, string | number | boolean | null> = command.round !== undefined
+      ? { round: command.round, deliveredLines, deliveredUnits }
+      : { deliveredLines, deliveredUnits };
     await appendAuditLogs(tx, account.id, restaurantId, account.assignedWaiterName ?? null, actorId, now, [{
       action: "ALL_ITEMS_DELIVERED",
       severity: "INFO",
-      summary: `Entregó todos los pendientes (${deliveredLines} ${deliveredLines === 1 ? "línea" : "líneas"}, ${deliveredUnits} uds.)`,
-      details: { deliveredLines, deliveredUnits },
+      summary,
+      details,
     }]);
   }
   return toAccount(await findAccount(tx, restaurantId, account.id));
@@ -889,14 +900,25 @@ async function marchRound(tx: Prisma.TransactionClient, restaurantId: string, ac
   const account = await findAccount(tx, restaurantId, command.accountId);
   await updateAccount(tx, account, command.expectedVersion);
   const marched = await tx.serviceOrderLine.updateMany({
-    where: { accountId: account.id, restaurantId, kitchenStatus: "PENDING" },
+    where: {
+      accountId: account.id,
+      restaurantId,
+      kitchenStatus: "PENDING",
+      ...(command.round !== undefined ? { round: command.round } : {}),
+    },
     data: { kitchenStatus: "IN_PREP" },
   });
+  const summary = command.round !== undefined
+    ? `Marchó Pedido #${command.round} a cocina/barra (${marched.count} ${marched.count === 1 ? "línea" : "líneas"})`
+    : `Marchó pedido a cocina/barra (${marched.count} ${marched.count === 1 ? "línea" : "líneas"})`;
+  const details: Record<string, string | number | boolean | null> = command.round !== undefined
+    ? { round: command.round, lineCount: marched.count }
+    : { lineCount: marched.count };
   await appendAuditLogs(tx, account.id, restaurantId, account.assignedWaiterName ?? null, actorId, now, [{
     action: "ROUND_MARCHED",
     severity: "INFO",
-    summary: `Marchó pedido a cocina/barra (${marched.count} ${marched.count === 1 ? "línea" : "líneas"})`,
-    details: { lineCount: marched.count },
+    summary,
+    details,
   }]);
   return toAccount(await findAccount(tx, restaurantId, account.id));
 }
@@ -927,12 +949,99 @@ async function updateKitchenStatus(tx: Prisma.TransactionClient, restaurantId: s
         : {
             action: "KITCHEN_STATUS_CHANGED",
             severity: "INFO",
-            summary: `Cocina/Barra cambió ${line.name} a ${command.status}`,
+            summary: `Cocina/Barra cambió ${line.name} a ${kitchenStatusLabels[command.status]}`,
             details: { lineId: line.id, itemName: line.name, previousStatus: line.kitchenStatus, nextStatus: command.status, station: line.station },
           },
     ]);
   }
   return { updated: true };
+}
+
+async function updateKitchenStatusBatch(
+  tx: Prisma.TransactionClient,
+  restaurantId: string,
+  actorId: string,
+  command: Command<"update-kitchen-status-batch">,
+  now: Date,
+) {
+  const uniqueIds = [...new Set(command.lineIds)];
+  const lines = await tx.serviceOrderLine.findMany({
+    where: { id: { in: uniqueIds }, restaurantId },
+    include: { account: { select: { id: true, assignedWaiterName: true } } },
+  });
+  if (!lines.length) throw new NotFoundError("Consumo");
+  const entriesByAccount = new Map<string, { waiterName: string | null; entries: AuditEntryInput[] }>();
+  for (const line of lines) {
+    const data: Prisma.ServiceOrderLineUpdateInput = { kitchenStatus: command.status };
+    if (command.status === "SERVED") {
+      data.deliveredQuantity = line.quantity - line.cancelledQuantity;
+    }
+    await tx.serviceOrderLine.update({ where: { id: line.id }, data });
+    if (line.kitchenStatus !== command.status) {
+      const bucket = entriesByAccount.get(line.account.id) ?? {
+        waiterName: line.account.assignedWaiterName ?? null,
+        entries: [],
+      };
+      const isCancel = command.status === "CANCELLED";
+      const lineCents = line.unitPriceCents * line.quantity;
+      bucket.entries.push(
+        isCancel
+          ? {
+              action: "ITEM_CANCELLED",
+              severity: "WARNING",
+              summary: `Cocina/Barra anuló ${line.quantity}x ${line.name} (${currencyFormatter.format(lineCents / 100)})`,
+              details: { lineId: line.id, itemName: line.name, quantity: line.quantity, previousStatus: line.kitchenStatus, nextStatus: command.status, station: line.station },
+              amountDeltaCents: -lineCents,
+            }
+          : {
+              action: "KITCHEN_STATUS_CHANGED",
+              severity: "INFO",
+              summary: `Cocina/Barra cambió ${line.name} a ${kitchenStatusLabels[command.status]}`,
+              details: { lineId: line.id, itemName: line.name, previousStatus: line.kitchenStatus, nextStatus: command.status, station: line.station },
+            },
+      );
+      entriesByAccount.set(line.account.id, bucket);
+    }
+  }
+  for (const [accountId, bucket] of entriesByAccount) {
+    await appendAuditLogs(tx, accountId, restaurantId, bucket.waiterName, actorId, now, bucket.entries);
+  }
+  return { updated: true };
+}
+
+function parseReceiptBase(receiptNumber: string | null | undefined): string | null {
+  if (!receiptNumber) return null;
+  const match = receiptNumber.trim().match(/^(N°\s*\d+)/);
+  return match ? match[1] : null;
+}
+
+async function allocateReceiptNumber(
+  tx: Prisma.TransactionClient,
+  restaurantId: string,
+  existing?: string | null,
+  existingPaymentReceipt?: string | null,
+): Promise<string> {
+  if (existing && existing.trim()) return existing;
+  const fromPayment = parseReceiptBase(existingPaymentReceipt);
+  if (fromPayment) return fromPayment;
+  const [accountRows, paymentRows] = await Promise.all([
+    tx.serviceAccount.findMany({
+      where: { restaurantId, receiptNumber: { startsWith: "N° " } },
+      select: { receiptNumber: true },
+    }),
+    tx.serviceAccountPayment.findMany({
+      where: { restaurantId, receiptNumber: { startsWith: "N° " } },
+      select: { receiptNumber: true },
+    }),
+  ]);
+  let maxSeq = 0;
+  for (const row of [...accountRows, ...paymentRows]) {
+    const match = row.receiptNumber?.match(/^N°\s*(\d+)/);
+    if (!match) continue;
+    const value = Number.parseInt(match[1], 10);
+    if (Number.isFinite(value) && value > maxSeq) maxSeq = value;
+  }
+  return `N° ${String(maxSeq + 1).padStart(5, "0")}`;
 }
 
 async function ensureCashOpen(tx: Prisma.TransactionClient, restaurantId: string, businessDate: string) {
@@ -1018,7 +1127,7 @@ async function finalizeAccountFromPayments(
   const reasons = [...new Set(payments.map((item) => item.discountReason?.trim()).filter(Boolean))];
   const methods = [...new Set(payments.map((item) => item.paymentMethod))];
   const consolidatedMethod = totalCents === 0 ? null : methods.length === 1 ? methods[0] : "SPLIT";
-  const receiptNumber = `C-${account.id}`;
+  const receiptNumber = await allocateReceiptNumber(tx, account.restaurantId, account.receiptNumber, payments[0]?.receiptNumber);
   await tx.serviceAccount.updateMany({
     where: { id: account.id, restaurantId: account.restaurantId, closedAt: null },
     data: {
@@ -1124,7 +1233,13 @@ async function payPartial(
 
   const sequence = account.payments.reduce((max, item) => Math.max(max, item.sequence), 0) + 1;
   const payerLabel = command.payerLabel?.trim() || (sequence === 1 ? "Pago 1" : `Pago ${sequence}`);
-  const partialReceiptNumber = `C-${account.id}-P${sequence}`;
+  const baseReceiptNumber = await allocateReceiptNumber(
+    tx,
+    restaurantId,
+    account.receiptNumber,
+    account.payments[0]?.receiptNumber,
+  );
+  const partialReceiptNumber = `${baseReceiptNumber}-P${sequence}`;
   await tx.serviceAccountPayment.create({
     data: {
       accountId: account.id,
@@ -1170,7 +1285,14 @@ async function payPartial(
 
   const nextRemainingCents = view.remainingCents - subtotalCents;
   if (nextRemainingCents === 0 && view.pendingQuantity === 0) {
-    await finalizeAccountFromPayments(tx, account, actorId, businessDate, now, auditEntries);
+    await finalizeAccountFromPayments(
+      tx,
+      { ...account, receiptNumber: baseReceiptNumber },
+      actorId,
+      businessDate,
+      now,
+      auditEntries,
+    );
   } else {
     await appendAuditLogs(tx, account.id, restaurantId, account.assignedWaiterName ?? null, actorId, now, auditEntries);
   }
@@ -1218,6 +1340,13 @@ async function checkout(tx: Prisma.TransactionClient, restaurantId: string, acto
     });
   }
 
+  const baseReceiptNumber = await allocateReceiptNumber(
+    tx,
+    restaurantId,
+    account.receiptNumber,
+    account.payments[0]?.receiptNumber,
+  );
+
   if (settleCents > 0 && method) {
     const sequence = account.payments.reduce((max, item) => Math.max(max, item.sequence), 0) + 1;
     const isFinalPart = account.payments.length > 0;
@@ -1241,7 +1370,7 @@ async function checkout(tx: Prisma.TransactionClient, restaurantId: string, acto
         accountId: account.id,
         restaurantId,
         sequence,
-        receiptNumber: `C-${account.id}-P${sequence}`,
+        receiptNumber: `${baseReceiptNumber}-P${sequence}`,
         splitMode: isFinalPart ? "CUSTOM_AMOUNT" : "FULL",
         payerLabel,
         businessDate,
@@ -1261,7 +1390,14 @@ async function checkout(tx: Prisma.TransactionClient, restaurantId: string, acto
     });
   }
 
-  await finalizeAccountFromPayments(tx, account, actorId, businessDate, now, auditEntries);
+  await finalizeAccountFromPayments(
+    tx,
+    { ...account, receiptNumber: baseReceiptNumber },
+    actorId,
+    businessDate,
+    now,
+    auditEntries,
+  );
   return toAccount(await findAccount(tx, restaurantId, account.id));
 }
 
@@ -1299,8 +1435,9 @@ async function closeEmpty(tx: Prisma.TransactionClient, restaurantId: string, ac
   const tableIds = group.map(({ tableId }) => tableId);
   await ensureCashOpen(tx, restaurantId, businessDate);
   const id = randomUUID();
+  const receiptNumber = await allocateReceiptNumber(tx, restaurantId);
   const receipt = await tx.serviceAccount.create({ data: { ...accountDetails(allocation, actorId, now), id,
-    closedAt: now, closedBy: actorId, businessDate, totalCents: 0, receiptNumber: `C-${id}`,
+    closedAt: now, closedBy: actorId, businessDate, totalCents: 0, receiptNumber,
     tables: { create: group.map(({ tableId, label }) => ({ tableId, label, releasedAt: now })) },
   }, include: accountInclude });
   await releaseTables(tx, allocation, tableIds, now);
@@ -1308,7 +1445,7 @@ async function closeEmpty(tx: Prisma.TransactionClient, restaurantId: string, ac
     action: "ACCOUNT_CLOSED_EMPTY",
     severity: "INFO",
     summary: `Cerró mesa sin consumo (${group.map(({ label }) => label).join(", ")})`,
-    details: { tables: group.map(({ label }) => label).join(", "), receiptNumber: `C-${id}` },
+    details: { tables: group.map(({ label }) => label).join(", "), receiptNumber },
   }]);
   return toAccount(await findAccount(tx, restaurantId, receipt.id));
 }
@@ -1707,12 +1844,45 @@ export class TableService {
     });
   }
 
+  async salesReport(restaurantId: string, from?: string, to?: string, now = new Date()): Promise<SalesReportView> {
+    return withSqliteTransaction(this.database, async (tx) => {
+      const { name, timeZone } = await settings(tx, restaurantId);
+      const today = restaurantToday(timeZone, now);
+      const range = serviceCashRangeSchema.parse({ from: from ?? to ?? today, to: to ?? from ?? today });
+      const daySpan = Math.round((Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86_400_000) + 1;
+      if (daySpan > 366) {
+        throw new BadRequestError("El período máximo para reportes de ventas es de 366 días.");
+      }
+      const businessDate = { gte: range.from, lte: range.to };
+      const [rows, expenseRows] = await Promise.all([
+        tx.serviceAccount.findMany({
+          where: { restaurantId, businessDate, closedAt: { not: null } },
+          include: accountInclude,
+          orderBy: [{ closedAt: "desc" }, { id: "asc" }],
+        }),
+        tx.serviceCashExpense.findMany({
+          where: { restaurantId, businessDate },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        }),
+      ]);
+      return buildSalesReport({
+        restaurantName: name ?? "",
+        timeZone,
+        today,
+        from: range.from,
+        to: range.to,
+        receipts: rows.map(toAccount),
+        expenses: expenseRows.map(toCashExpense),
+      });
+    });
+  }
+
   async execute(restaurantId: string, actorId: string, raw: ServiceCommand, now = new Date()): Promise<ServiceCommandResult> {
     const command = serviceCommandSchema.parse(raw);
     return withSqliteTransaction(this.database, async (tx) => {
       const requiresFloor = command.action === "open" || command.action === "open-table" || command.action === "assign-waiter" || command.action === "close-empty"
         || command.action === "add-line" || command.action === "confirm-order" || command.action === "update-line" || command.action === "pay-partial" || command.action === "checkout"
-        || command.action === "deliver-all" || command.action === "march-round" || command.action === "update-kitchen-status";
+        || command.action === "deliver-all" || command.action === "march-round" || command.action === "update-kitchen-status" || command.action === "update-kitchen-status-batch";
       const { timeZone, inventoryEnabled } = await settings(tx, restaurantId, requiresFloor);
       const activeStockPort = inventoryEnabled ? this.stockPort : undefined;
       switch (command.action) {
@@ -1726,6 +1896,7 @@ export class TableService {
         case "deliver-all": return deliverAll(tx, restaurantId, actorId, command, now);
         case "march-round": return marchRound(tx, restaurantId, actorId, command, now);
         case "update-kitchen-status": return updateKitchenStatus(tx, restaurantId, actorId, command, now);
+        case "update-kitchen-status-batch": return updateKitchenStatusBatch(tx, restaurantId, actorId, command, now);
         case "pay-partial": return payPartial(tx, restaurantId, actorId, command, restaurantToday(timeZone, now), now);
         case "checkout": return checkout(tx, restaurantId, actorId, command, restaurantToday(timeZone, now), now);
         case "save-product": return saveProduct(tx, restaurantId, actorId, command, now);

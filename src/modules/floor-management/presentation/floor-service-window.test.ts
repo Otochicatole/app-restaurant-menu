@@ -294,11 +294,156 @@ describe("FloorServiceWindow draft order list and kitchen confirmation", () => {
       onRefresh: vi.fn(),
     }));
 
-    const confirmedTable = screen.getByRole("table", { name: "Pedidos confirmados enviados a cocina y entregados" });
-    expect(within(confirmedTable).getByRole("rowheader", { name: /Milanesa/i })).toBeTruthy();
-    expect(within(confirmedTable).getByText("Tanda 1")).toBeTruthy();
-    expect(within(confirmedTable).getByText("2 pend. · 0 ent.")).toBeTruthy();
-    expect(within(confirmedTable).getByRole("button", { name: "Entregar uno de Milanesa" })).toBeTruthy();
+    const pedido1 = screen.getByRole("article", { name: "Pedido 1" });
+    expect(within(pedido1).getByText("Milanesa")).toBeTruthy();
+    expect(within(pedido1).getByText("Pedido #1")).toBeTruthy();
+    fireEvent.click(within(pedido1).getByRole("button", { name: "Entregar Pedido 1" }));
+    await waitFor(() => {
+      expect(onCommand).toHaveBeenCalledWith({
+        action: "deliver-all",
+        accountId: "acc-1",
+        expectedVersion: 3,
+        round: 1,
+      });
+    });
+  });
+
+  it("groups confirmed orders by pedido with 1-click per-pedido delivery and Ajustar exception menu", async () => {
+    const multiRoundAccount: ServiceAccountView = {
+      ...openAccount,
+      version: 5,
+      orderedCents: 3110000,
+      deliveredCents: 450000,
+      pendingQuantity: 3,
+      lines: [
+        {
+          id: "line-r1",
+          name: "Coca 2L",
+          unitPriceCents: 450000,
+          quantity: 1,
+          deliveredQuantity: 1,
+          cancelledQuantity: 0,
+          paidQuantity: 0,
+          notes: "",
+          kitchenStatus: "SERVED",
+          round: 1,
+          station: "BAR",
+          createdAt: "2026-11-14T00:01:00.000Z",
+        },
+        {
+          id: "line-r2a",
+          name: "Hamburguesa",
+          unitPriceCents: 1190000,
+          quantity: 1,
+          deliveredQuantity: 0,
+          cancelledQuantity: 0,
+          paidQuantity: 0,
+          notes: "",
+          kitchenStatus: "READY",
+          round: 2,
+          station: "KITCHEN",
+          createdAt: "2026-11-14T00:05:00.000Z",
+        },
+        {
+          id: "line-r2b",
+          name: "Fernet con Coca",
+          unitPriceCents: 620000,
+          quantity: 1,
+          deliveredQuantity: 0,
+          cancelledQuantity: 0,
+          paidQuantity: 0,
+          notes: "",
+          kitchenStatus: "PENDING",
+          round: 2,
+          station: "BAR",
+          createdAt: "2026-11-14T00:05:00.000Z",
+        },
+        {
+          id: "line-r3",
+          name: "Tiramisu",
+          unitPriceCents: 850000,
+          quantity: 1,
+          deliveredQuantity: 0,
+          cancelledQuantity: 0,
+          paidQuantity: 0,
+          notes: "",
+          kitchenStatus: "PENDING",
+          round: 3,
+          station: "KITCHEN",
+          createdAt: "2026-11-14T00:10:00.000Z",
+        },
+      ],
+    };
+    const onCommand = vi.fn(async () => multiRoundAccount);
+
+    render(createElement(FloorServiceWindow, {
+      target,
+      account: multiRoundAccount,
+      products,
+      waiters,
+      restaurantName: "Pepe Café",
+      timeZone: "America/Argentina/Buenos_Aires",
+      loading: false,
+      loadError: null,
+      busy: false,
+      historical: false,
+      canOpen: true,
+      allocationVersion: 0,
+      conflict: false,
+      cashClosed: false,
+      onCommand,
+      onRefresh: vi.fn(),
+    }));
+
+    const pedidos = screen.getAllByRole("article", { name: /^Pedido \d+$/ });
+    expect(pedidos.map((node) => node.getAttribute("aria-label"))).toEqual(["Pedido 3", "Pedido 2", "Pedido 1"]);
+
+    const pedido1 = screen.getByRole("article", { name: "Pedido 1" });
+    const pedido2 = screen.getByRole("article", { name: "Pedido 2" });
+    const pedido3 = screen.getByRole("article", { name: "Pedido 3" });
+
+    expect(within(pedido1).getAllByText("Entregado").length).toBeGreaterThanOrEqual(2);
+    expect(within(pedido1).queryByRole("button", { name: "Entregar Pedido 1" })).toBeNull();
+    expect(within(pedido2).getAllByText("Listo para retirar").length).toBeGreaterThanOrEqual(1);
+    expect(within(pedido2).getByText("Por preparar")).toBeTruthy();
+    expect(within(pedido2).getByText("Hamburguesa")).toBeTruthy();
+    expect(within(pedido2).getByText("Fernet con Coca")).toBeTruthy();
+    expect(within(pedido3).getByText("Tiramisu")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Entregar todo" })).toBeTruthy();
+
+    fireEvent.click(within(pedido2).getByRole("button", { name: "Entregar Hamburguesa" }));
+    await waitFor(() => {
+      expect(onCommand).toHaveBeenCalledWith({
+        action: "update-line",
+        accountId: "acc-1",
+        expectedVersion: 5,
+        lineId: "line-r2a",
+        deliveredQuantity: 1,
+        cancelledQuantity: 0,
+      });
+    });
+
+    fireEvent.click(within(pedido2).getByRole("button", { name: "Entregar Pedido 2" }));
+    await waitFor(() => {
+      expect(onCommand).toHaveBeenCalledWith({
+        action: "deliver-all",
+        accountId: "acc-1",
+        expectedVersion: 5,
+        round: 2,
+      });
+    });
+
+    fireEvent.click(within(pedido3).getByRole("button", { name: "Anular uno de Tiramisu" }));
+    await waitFor(() => {
+      expect(onCommand).toHaveBeenCalledWith({
+        action: "update-line",
+        accountId: "acc-1",
+        expectedVersion: 5,
+        lineId: "line-r3",
+        deliveredQuantity: 0,
+        cancelledQuantity: 1,
+      });
+    });
   });
 
   it("allows adding a manual custom product via Otro producto", async () => {

@@ -21,7 +21,7 @@ const adminActions = new Set([
   "record-cash-expense",
   "delete-cash-expense",
 ]);
-const modeSchema = z.enum(["board", "cash", "products", "staff"]);
+const modeSchema = z.enum(["board", "cash", "sales-report", "products", "staff"]);
 
 function privateResponse(response: Response) {
   response.headers.set("Cache-Control", "private, no-store");
@@ -47,7 +47,9 @@ export async function GET(request: NextRequest, { params }: Context) {
       ? await tableService.products(restaurantId)
       : mode === "staff"
         ? await tableService.staff(restaurantId)
-        : await tableService.report(restaurantId, query.get("from") ?? undefined, query.get("to") ?? undefined);
+        : mode === "sales-report"
+          ? await tableService.salesReport(restaurantId, query.get("from") ?? undefined, query.get("to") ?? undefined)
+          : await tableService.report(restaurantId, query.get("from") ?? undefined, query.get("to") ?? undefined);
     return privateResponse(successResponse(result));
   } catch (error) {
     return privateResponse(handleApiError(error));

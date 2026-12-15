@@ -32,6 +32,11 @@ import {
   type FloorBoardView,
   type FloorPose,
 } from "../contracts";
+import {
+  formatElapsedTime,
+  resolveTableVisualState,
+  tableStateVisuals,
+} from "./floor-table-status";
 import { FloorCanvas } from "./FloorCanvas";
 import {
   FloorBoardInspector,
@@ -101,6 +106,7 @@ function FloorBoardContent({
   const [inspectorTab, setInspectorTab] = useState<BoardInspectorTab>("summary");
   const [tableFilter, setTableFilter] = useState<"all" | "available" | "reserved" | "occupied">("all");
   const [selectedAllocationId, setSelectedAllocationId] = useState<string | null>(null);
+  const [liveNowMs, setLiveNowMs] = useState<number | null>(null);
 
   const [error] = floorBoardWorkspace.useField("error");
   const [loading] = floorBoardWorkspace.useField("loading");
@@ -279,6 +285,13 @@ function FloorBoardContent({
     };
   }, [refresh, initialBoard, query]);
 
+  useEffect(() => {
+    const clock = window.setInterval(() => {
+      if (document.visibilityState === "visible") setLiveNowMs(Date.now());
+    }, 30_000);
+    return () => window.clearInterval(clock);
+  }, []);
+
   const room = board?.rooms.find((item) => item.id === roomId);
   const allocations = board?.allocations.filter((item) => item.roomId === roomId) ?? [];
   const local = board ? restaurantLocalDateTime(board.timeZone, new Date(board.at)) : { date: "", time: "" };
@@ -307,6 +320,7 @@ function FloorBoardContent({
     }
   }
 
+  const effectiveNowMs = liveNowMs ?? (board ? Date.parse(board.at) : 0);
   const canvasTables = room
     ? room.tables
         .filter((table) => table.active)
@@ -319,16 +333,23 @@ function FloorBoardContent({
           const rotation = table.locationId ? table.rotation : (activePose?.rotation ?? table.rotation);
           if (openAccount) {
             const partial = openAccount.payments.length > 0;
+            const visualState = resolveTableVisualState(openAccount);
+            const visual = tableStateVisuals[visualState];
+            const elapsedLabel = !historical && effectiveNowMs > 0
+              ? formatElapsedTime(openAccount.openedAt, effectiveNowMs)
+              : undefined;
             return {
               ...table,
               x,
               y,
               rotation,
-              state: "occupied" as const,
+              state: visualState,
               partySize: openAccount.partySize,
               readyQuantity: openAccount.readyQuantity,
               hasPartialPayments: partial,
-              subtitle: `${openAccount.partySize}p${partial ? " · Parcial" : ""}`,
+              elapsedLabel,
+              statusLabel: visual.label,
+              subtitle: `${openAccount.partySize}p · ${visual.shortLabel}`,
             };
           }
           if (activePose || allocation) {
@@ -363,15 +384,20 @@ function FloorBoardContent({
           const activePose = poseByTableId.get(table.id);
           const allocation = allocationByTableId.get(table.id);
           if (openAccount) {
+            const visualState = resolveTableVisualState(openAccount);
+            const elapsedLabel = !historical && effectiveNowMs > 0
+              ? formatElapsedTime(openAccount.openedAt, effectiveNowMs)
+              : undefined;
             return {
               id: table.id,
               label: table.label,
               capacity: table.capacity,
               locationId: table.locationId,
-              state: "occupied",
+              state: visualState,
               partySize: openAccount.partySize,
               readyQuantity: openAccount.readyQuantity,
               hasPartialPayments: openAccount.payments.length > 0,
+              elapsedLabel,
               customerName: openAccount.customerName,
               waiterName: openAccount.assignedWaiterName ?? undefined,
             };
@@ -1002,7 +1028,9 @@ function FloorBoardContent({
                       : "bg-[#eef4f6] text-[var(--floor-ink,#173642)]"
                   }`}
                 >
-                  {kitchenTickets.length}
+                  {kitchenReadyCount > 0
+                    ? `${kitchenReadyCount} ${kitchenReadyCount === 1 ? "listo" : "listos"}`
+                    : kitchenTickets.length}
                 </span>
               )}
             </button>
@@ -1087,7 +1115,7 @@ function FloorBoardContent({
           )}
 
           {/* Subtle Top Feedback Strip */}
-          <div className="pointer-events-none absolute left-4 right-4 top-3 z-10 max-w-lg space-y-2">
+          <div className="pointer-events-none absolute left-3 right-3 top-2 z-10 max-w-lg space-y-2">
             {canUseService && interactionMode === "service" && (
               <p className="w-fit rounded-lg border border-[var(--floor-border,#cad9df)] bg-white/95 px-2.5 py-1 text-xs font-medium text-[var(--floor-ink,#173642)] shadow-xs">
                 {historical ? "Consulta de servicio · solo lectura" : "Tocá una mesa para abrirla o ver su cuenta"}
@@ -1122,7 +1150,7 @@ function FloorBoardContent({
             />
             <aside
               aria-label="Panel operativo de sala"
-              className="fixed inset-y-0 right-0 z-40 flex h-full w-full shrink-0 flex-col border-l border-[var(--floor-border,#cad9df)] bg-white shadow-xl sm:max-w-md xl:static xl:z-auto xl:w-96 xl:max-w-none xl:shadow-none"
+              className="fixed inset-y-0 right-0 z-40 flex h-full w-full shrink-0 flex-col border-l border-[var(--floor-border,#cad9df)] bg-white shadow-xl sm:max-w-sm xl:static xl:z-auto xl:w-80 xl:max-w-none xl:shadow-none"
             >
               <FloorBoardInspector
                 activeTab={inspectorTab}
@@ -1150,6 +1178,7 @@ function FloorBoardContent({
                 onRecoverGroup={(group) => openServiceWindow({ ...group, recovery: true })}
                 onRefreshService={() => void service.refresh()}
                 onUpdateKitchenStatus={service.updateKitchenStatus}
+                onUpdateKitchenStatusBatch={service.updateKitchenStatusBatch}
                 onReleaseAllocation={askRelease}
                 canReleaseAllocation={canRelease}
                 serviceTargetsForAllocation={buildAllocationTargets}

@@ -1,5 +1,11 @@
 import { createPortal } from "react-dom";
-import type { ServiceAccountView, ServiceSplitMode } from "../contracts";
+import {
+  formatStayDuration,
+  formatVisibleReceiptNumber,
+  isWalkInReservation,
+  type ServiceAccountView,
+  type ServiceSplitMode,
+} from "../contracts";
 import { formatServiceDate, formatServiceMoney, servicePaymentLabels } from "./service-admin-client";
 import styles from "./cash-receipt.module.css";
 
@@ -22,19 +28,30 @@ export function CashReceipt(props: ReceiptProps) {
 function ReceiptDocument({ receipt, restaurantName, timeZone }: ReceiptProps) {
   const time = receipt.closedAt ? new Intl.DateTimeFormat("es-AR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date(receipt.closedAt)) : null;
   const items = receipt.lines.filter((line) => line.deliveredQuantity > 0);
+  const visibleReceiptNumber = formatVisibleReceiptNumber(receipt.receiptNumber);
+  const stayDuration = formatStayDuration(receipt.openedAt, receipt.closedAt);
+  const walkIn = isWalkInReservation(receipt);
+  const showCustomerName = Boolean(receipt.customerName.trim() && receipt.customerName.trim() !== "Sin reserva");
+  const isEmptyClose = (receipt.totalCents ?? 0) === 0 && items.length === 0;
 
   return (
     <article className="space-y-4 text-sm text-zinc-900">
       <header className="border-b border-zinc-200 pb-3">
         <h3 className="break-words text-lg font-semibold text-zinc-950">{restaurantName}</h3>
-        <p className="mt-1 text-zinc-700">{receipt.receiptNumber ? `Recibo interno ${receipt.receiptNumber}` : "Cierre sin consumo"}</p>
+        <p className="mt-1 text-zinc-700">
+          {visibleReceiptNumber
+            ? `Comprobante ${visibleReceiptNumber}`
+            : isEmptyClose
+              ? "Cierre sin consumo"
+              : "Comprobante de consumo"}
+        </p>
       </header>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
         {receipt.businessDate && <><dt className="text-zinc-600">Fecha</dt><dd>{formatServiceDate(receipt.businessDate)}{time && ` · ${time}`}</dd></>}
         <dt className="text-zinc-600">Salón</dt><dd className="break-words">{receipt.roomName}</dd>
         <dt className="text-zinc-600">Mesas</dt><dd className="break-words">{receipt.tableLabels.join(", ")}</dd>
         <dt className="text-zinc-600">Comensales</dt><dd>{receipt.partySize}</dd>
-        <dt className="text-zinc-600">Reserva</dt><dd className="break-words">{receipt.reservationCode}</dd>
+        {showCustomerName && <><dt className="text-zinc-600">Cliente</dt><dd className="break-words">{receipt.customerName}</dd></>}
         {receipt.assignedWaiterName && <><dt className="text-zinc-600">Camarero</dt><dd className="break-words">{receipt.assignedWaiterName}</dd></>}
         <dt className="text-zinc-600">Pago</dt><dd>{receipt.paymentMethod ? servicePaymentLabels[receipt.paymentMethod] : "Sin consumo"}</dd>
       </dl>
@@ -82,34 +99,45 @@ function ReceiptDocument({ receipt, restaurantName, timeZone }: ReceiptProps) {
             Cómo se dividió la cuenta ({receipt.payments.length} {receipt.payments.length === 1 ? "pago" : "pagos"})
           </h4>
           <ul className="space-y-2 text-xs">
-            {receipt.payments.map((payment) => (
-              <li key={payment.id} className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 space-y-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-semibold text-zinc-950">
-                    {payment.receiptNumber} · {payment.payerLabel}
-                  </span>
-                  <span className="font-semibold tabular-nums text-zinc-950">
-                    {formatServiceMoney(payment.totalCents)} · {servicePaymentLabels[payment.paymentMethod]}
-                  </span>
-                </div>
-                <p className="text-[11px] text-zinc-600">{splitModeLabels[payment.splitMode]}</p>
-                {payment.items.length > 0 && (
-                  <p className="text-[11px] text-zinc-700">
-                    Productos: {payment.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
-                  </p>
-                )}
-                {(payment.discountCents > 0 || payment.tipCents > 0) && (
-                  <p className="text-[11px] text-zinc-600 tabular-nums">
-                    {payment.discountCents > 0 && `Descuento: -${formatServiceMoney(payment.discountCents)}${payment.discountReason ? ` (${payment.discountReason})` : ""}`}
-                    {payment.discountCents > 0 && payment.tipCents > 0 && " · "}
-                    {payment.tipCents > 0 && `Propina: +${formatServiceMoney(payment.tipCents)}`}
-                  </p>
-                )}
-              </li>
-            ))}
+            {receipt.payments.map((payment) => {
+              const paymentLabel = formatVisibleReceiptNumber(payment.receiptNumber) ?? `Pago ${payment.sequence}`;
+              return (
+                <li key={payment.id} className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 space-y-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-semibold text-zinc-950">
+                      {paymentLabel} · {payment.payerLabel}
+                    </span>
+                    <span className="font-semibold tabular-nums text-zinc-950">
+                      {formatServiceMoney(payment.totalCents)} · {servicePaymentLabels[payment.paymentMethod]}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-600">{splitModeLabels[payment.splitMode]}</p>
+                  {payment.items.length > 0 && (
+                    <p className="text-[11px] text-zinc-700">
+                      Productos: {payment.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                    </p>
+                  )}
+                  {(payment.discountCents > 0 || payment.tipCents > 0) && (
+                    <p className="text-[11px] text-zinc-600 tabular-nums">
+                      {payment.discountCents > 0 && `Descuento: -${formatServiceMoney(payment.discountCents)}${payment.discountReason ? ` (${payment.discountReason})` : ""}`}
+                      {payment.discountCents > 0 && payment.tipCents > 0 && " · "}
+                      {payment.tipCents > 0 && `Propina: +${formatServiceMoney(payment.tipCents)}`}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
+      <footer data-receipt-footer className="mt-4 space-y-0.5 border-t border-zinc-100 pt-2.5 text-[10px] leading-relaxed text-zinc-400">
+        <p>Comprobante interno no fiscal{stayDuration ? ` · Permanencia: ${stayDuration}` : ""}</p>
+        <p className="break-all">
+          {!walkIn && receipt.reservationCode ? `Reserva: ${receipt.reservationCode} · ` : ""}
+          ID: {receipt.id}
+          {!visibleReceiptNumber && receipt.receiptNumber ? ` · Ref: ${receipt.receiptNumber}` : ""}
+        </p>
+      </footer>
     </article>
   );
 }

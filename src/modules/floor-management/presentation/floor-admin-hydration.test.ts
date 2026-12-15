@@ -165,8 +165,8 @@ describe("floor editor hydration and client configuration", () => {
     expect(dom.queryByRole("textbox", { name: "Nombre del salón" })).toBeNull();
 
     fireEvent.click(dom.getByRole("tab", { name: "Salón" }));
-    expect((dom.getByRole("textbox", { name: "Nombre del salón" }) as HTMLInputElement).value).toBe("Ventana");
-    expect(dom.getByRole("img", { name: "Plano de Ventana" })).toBe(canvas);
+    expect((dom.getByRole("textbox", { name: "Nombre del salón" }) as HTMLInputElement).value).toBe("Nombre pendiente");
+    expect(dom.getByRole("img", { name: "Plano de Nombre pendiente" })).toBe(canvas);
     expect(errors).not.toHaveBeenCalled();
     expect(recoverable).not.toHaveBeenCalled();
   });

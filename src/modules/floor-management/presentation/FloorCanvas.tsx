@@ -5,6 +5,7 @@ import { transientButtonProps } from "@/ui/button-state";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Expand, Hand, Minus, MousePointer2, Plus, ReceiptText } from "lucide-react";
+import type { FloorTableVisualState } from "./floor-table-status";
 
 export type FloorInteractionMode = "pan" | "select" | "service";
 
@@ -12,10 +13,12 @@ export type FloorCanvasTable = {
   id: string; label: string; capacity: number; shape: "SQUARE" | "RECTANGLE" | "CIRCLE";
   x: number; y: number; width: number; height: number; rotation: number; active: boolean;
   locationId?: string;
-  state?: "available" | "reserved" | "occupied" | "selected" | "unavailable";
+  state?: FloorTableVisualState;
   readyQuantity?: number;
   partySize?: number;
   hasPartialPayments?: boolean;
+  elapsedLabel?: string;
+  statusLabel?: string;
   subtitle?: string;
 };
 export type FloorCanvasFixture = {
@@ -126,7 +129,7 @@ export function FloorCanvas(props: FloorCanvasProps) {
   const floatingModePosition = props.editorMode
     ? "bottom-[calc(env(safe-area-inset-bottom,0px)+10rem)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+5rem)]"
     : "bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)] sm:bottom-[calc(env(safe-area-inset-bottom,0px)+6.5rem)]";
-  const zoomButtonClass = props.fullScreen ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--floor-ink,#3f3f46)] hover:bg-[var(--floor-hover,#f5f5f4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--floor-focus,#3d5934)] disabled:opacity-30" : "rounded p-2 text-[var(--floor-ink,#3f3f46)] hover:bg-[var(--floor-hover,#f4f4f5)] disabled:opacity-30";
+  const zoomButtonClass = props.fullScreen ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--floor-ink,#3f3f46)] hover:bg-[var(--floor-hover,#f5f5f4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--floor-focus,#3d5934)] disabled:opacity-30" : "rounded p-2 text-[var(--floor-ink,#3f3f46)] hover:bg-[var(--floor-hover,#f4f4f5)] disabled:opacity-30";
   const selectionHelp = props.selectJoinedTables ? "Clic para seleccionar el grupo, doble clic para elegir una mesa. Usá Shift, Ctrl o Cmd para sumar a la selección." : props.onSelectElements ? "Arrastrá para dibujar un recuadro. Usá Shift, Ctrl o Cmd para sumar a la selección." : "Shift, Ctrl o Cmd para sumar mesas";
   const keyboardHelp = props.editorMode && !props.tables.length ? "Usá las listas Sectores y Elementos para seleccionar con el teclado." : `${props.tables.filter((table) => table.active).length} mesas. Usá la lista para seleccionar mesas con el teclado.`;
   const operationalServiceOnly = props.appearance === "operational" && Boolean(props.onServiceTable) && !props.onSelect && !props.onMove;
@@ -149,11 +152,11 @@ export function FloorCanvas(props: FloorCanvasProps) {
         {modeOptions.map(({ value, label, icon: Icon, help }) => <button key={value} {...transientButtonProps} type="button" aria-pressed={interactionMode === value} title={help} onClick={() => changeMode(value)} className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--floor-focus,#3d5934)] ${interactionMode === value ? "bg-[var(--floor-action,#3d5934)] text-white" : "text-[var(--floor-ink,#3f3f46)] hover:bg-[var(--floor-hover,#f4f4f5)]"}`}><Icon size={17} aria-hidden="true" />{label}</button>)}
       </div>
     )}
-    <div className={`absolute z-10 flex items-center bg-[var(--floor-surface,#fff)] p-1 ${props.fullScreen ? `${floatingZoomPosition} left-[max(0.75rem,env(safe-area-inset-left,0px))] flex-col rounded-xl shadow-[0_6px_24px_-8px_rgba(30,40,25,0.28)] sm:left-[max(1.25rem,env(safe-area-inset-left,0px))]` : "bottom-3 left-3 rounded-lg border border-stone-200"}`} role="group" aria-label="Zoom del plano">
-      <button {...transientButtonProps} type="button" aria-label="Alejar plano" disabled={zoom <= 1} onClick={() => { if (zoom / 1.25 <= 1) fitToScreen(); else setZoom((value) => value / 1.25); }} className={`${zoomButtonClass} ${props.fullScreen ? "order-3" : ""}`}><Minus size={props.fullScreen ? 19 : 16} /></button>
-      <span className={props.fullScreen ? "order-2 py-1 text-center text-[11px] tabular-nums text-[var(--floor-muted,#52525b)]" : "min-w-12 text-center text-xs tabular-nums text-[var(--floor-muted,#52525b)]"}>{Math.round(zoom * 100)}%</span>
-      <button {...transientButtonProps} type="button" aria-label="Acercar plano" disabled={zoom >= 4} onClick={() => setZoom((value) => Math.min(4, value * 1.25))} className={`${zoomButtonClass} ${props.fullScreen ? "order-1" : ""}`}><Plus size={props.fullScreen ? 19 : 16} /></button>
-      <button {...transientButtonProps} type="button" aria-label="Ajustar salón a pantalla" onClick={fitToScreen} className={props.fullScreen ? `order-4 ${zoomButtonClass}` : `ml-1 ${zoomButtonClass}`}><Expand size={props.fullScreen ? 18 : 16} /></button>
+    <div className={`absolute z-10 flex items-center bg-[var(--floor-surface,#fff)] p-1 ${props.fullScreen ? `${floatingZoomPosition} left-[max(0.75rem,env(safe-area-inset-left,0px))] flex-col rounded-xl shadow-[0_6px_24px_-8px_rgba(30,40,25,0.28)] sm:left-[max(1rem,env(safe-area-inset-left,0px))]` : "bottom-3 left-3 rounded-lg border border-stone-200"}`} role="group" aria-label="Zoom del plano">
+      <button {...transientButtonProps} type="button" aria-label="Alejar plano" disabled={zoom <= 0.6} onClick={() => setZoom((value) => Math.max(0.6, Number((value / 1.25).toFixed(2))))} className={`${zoomButtonClass} ${props.fullScreen ? "order-3" : ""}`}><Minus size={props.fullScreen ? 17 : 16} /></button>
+      <span className={props.fullScreen ? "order-2 py-0.5 text-center text-[11px] tabular-nums text-[var(--floor-muted,#52525b)]" : "min-w-12 text-center text-xs tabular-nums text-[var(--floor-muted,#52525b)]"}>{Math.round(zoom * 100)}%</span>
+      <button {...transientButtonProps} type="button" aria-label="Acercar plano" disabled={zoom >= 4} onClick={() => setZoom((value) => Math.min(4, Number((value * 1.25).toFixed(2))))} className={`${zoomButtonClass} ${props.fullScreen ? "order-1" : ""}`}><Plus size={props.fullScreen ? 17 : 16} /></button>
+      <button {...transientButtonProps} type="button" aria-label="Ajustar salón a pantalla" onClick={fitToScreen} className={props.fullScreen ? `order-4 ${zoomButtonClass}` : `ml-1 ${zoomButtonClass}`}><Expand size={props.fullScreen ? 16 : 16} /></button>
     </div>
     {!props.fullScreen && <span className="pointer-events-none absolute bottom-5 right-4 hidden text-[11px] text-[var(--floor-muted,#57534e)] sm:block">{interactionMode === "pan" ? "Arrastrá para mover la vista" : props.onPlace ? "Tocá el plano para ubicar" : "Arrastrá un área para seleccionar · Espacio para mover vista"}</span>}
   </div>;
