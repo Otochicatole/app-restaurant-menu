@@ -1162,6 +1162,23 @@ describe("floor viewport dragging", () => {
     expect(canvas.groups.get("floor-table-ready-badge-ready")).toMatchObject({ x: 36, y: -36 });
   });
 
+  it("renders a distinct color and gentle background pulse overlay when a table is in preparation", () => {
+    render(createElement(FloorCanvasStage, {
+      room,
+      appearance: "operational",
+      tables: [
+        { id: "occupied", label: "M1", shape: "SQUARE", capacity: 4, x: 120, y: 120, width: 72, height: 72, rotation: 0, active: true, state: "occupied", readyQuantity: 0 },
+        { id: "inprep", label: "M2", shape: "SQUARE", capacity: 4, x: 260, y: 120, width: 72, height: 72, rotation: 0, active: true, state: "in_prep", readyQuantity: 0 },
+      ],
+      zoom: 1,
+      onZoomChange: vi.fn(),
+    }));
+
+    expect(canvas.rects.get("floor-table-shape-inprep")).toMatchObject({ fill: "#ffedd5", stroke: "#ea580c", strokeWidth: 2 });
+    expect(canvas.rects.get("floor-table-pulse-inprep")).toMatchObject({ fill: "#fdba74", listening: false });
+    expect(canvas.rects.get("floor-table-pulse-occupied")).toBeUndefined();
+  });
+
   it("renders top-down chairs around each table and hides chairs blocked by touching neighbors", () => {
     const view = render(createElement(FloorCanvasStage, {
       room,

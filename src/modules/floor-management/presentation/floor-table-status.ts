@@ -5,6 +5,7 @@ export type FloorTableVisualState =
   | "reserved"
   | "open_empty"
   | "ordered_waiting"
+  | "in_prep"
   | "ready"
   | "served"
   | "partial_payment"
@@ -15,6 +16,7 @@ export type FloorTableVisualState =
 export type FloorTableOccupiedState =
   | "open_empty"
   | "ordered_waiting"
+  | "in_prep"
   | "ready"
   | "served"
   | "partial_payment";
@@ -79,6 +81,17 @@ export const tableStateVisuals: Record<
     dotClass: "bg-amber-500",
     rowClass: "border-amber-300 bg-amber-50/60 hover:border-amber-400 hover:bg-amber-100/70",
   },
+  in_prep: {
+    label: "Preparando",
+    shortLabel: "Prep.",
+    fill: "#ffedd5",
+    stroke: "#ea580c",
+    ink: "#9a3412",
+    badgeClass: "border-orange-300 bg-orange-100 text-orange-950",
+    chipClass: "bg-orange-100 text-orange-900",
+    dotClass: "bg-orange-500 animate-pulse",
+    rowClass: "border-orange-300 bg-orange-50/70 hover:border-orange-400 hover:bg-orange-100/70",
+  },
   ready: {
     label: "Lista",
     shortLabel: "Lista",
@@ -128,6 +141,15 @@ export const tableStateVisuals: Record<
 export function resolveTableVisualState(account: ServiceAccountView): FloorTableOccupiedState {
   if (account.readyQuantity > 0) return "ready";
   if (account.payments.length > 0) return "partial_payment";
+  if (
+    account.lines.some(
+      (line) =>
+        line.kitchenStatus === "IN_PREP" &&
+        line.quantity - line.deliveredQuantity - line.cancelledQuantity > 0,
+    )
+  ) {
+    return "in_prep";
+  }
   if (account.pendingQuantity > 0) return "ordered_waiting";
   if (account.lines.some((line) => line.deliveredQuantity > 0)) return "served";
   return "open_empty";
@@ -138,6 +160,7 @@ export function isOccupiedTableState(state?: FloorTableVisualState | null): bool
     state === "occupied" ||
     state === "open_empty" ||
     state === "ordered_waiting" ||
+    state === "in_prep" ||
     state === "ready" ||
     state === "served" ||
     state === "partial_payment"
@@ -156,6 +179,7 @@ export const tableLegendItems = [
   { key: "reserved", ...tableStateVisuals.reserved },
   { key: "open_empty", ...tableStateVisuals.open_empty },
   { key: "ordered_waiting", ...tableStateVisuals.ordered_waiting },
+  { key: "in_prep", ...tableStateVisuals.in_prep },
   { key: "ready", ...tableStateVisuals.ready },
   { key: "served", ...tableStateVisuals.served },
   { key: "partial_payment", ...tableStateVisuals.partial_payment },

@@ -53,8 +53,32 @@ function makeAccount(overrides: Partial<ServiceAccountView> = {}): ServiceAccoun
 }
 
 describe("floor-table-status", () => {
-  it("resolves all 5 occupied visual states with proper priority", () => {
+  it("resolves all 6 occupied visual states with proper priority", () => {
     expect(resolveTableVisualState(makeAccount())).toBe("open_empty");
+
+    expect(
+      resolveTableVisualState(
+        makeAccount({
+          pendingQuantity: 2,
+          lines: [
+            {
+              id: "l-1",
+              name: "Bife",
+              unitPriceCents: 1000,
+              quantity: 2,
+              deliveredQuantity: 0,
+              cancelledQuantity: 0,
+              paidQuantity: 0,
+              notes: "",
+              kitchenStatus: "PENDING",
+              round: 1,
+              station: "KITCHEN",
+              createdAt: "2026-12-15T20:02:00.000Z",
+            },
+          ],
+        }),
+      ),
+    ).toBe("ordered_waiting");
 
     expect(
       resolveTableVisualState(
@@ -78,7 +102,7 @@ describe("floor-table-status", () => {
           ],
         }),
       ),
-    ).toBe("ordered_waiting");
+    ).toBe("in_prep");
 
     expect(
       resolveTableVisualState(
@@ -173,10 +197,13 @@ describe("floor-table-status", () => {
     expect(isOccupiedTableState("reserved")).toBe(false);
     expect(isOccupiedTableState("open_empty")).toBe(true);
     expect(isOccupiedTableState("ordered_waiting")).toBe(true);
+    expect(isOccupiedTableState("in_prep")).toBe(true);
     expect(isOccupiedTableState("ready")).toBe(true);
     expect(isOccupiedTableState("served")).toBe(true);
     expect(isOccupiedTableState("partial_payment")).toBe(true);
     expect(tableStateVisuals.ready.fill).not.toBe(tableStateVisuals.ordered_waiting.fill);
+    expect(tableStateVisuals.in_prep.fill).not.toBe(tableStateVisuals.ordered_waiting.fill);
+    expect(tableStateVisuals.in_prep.fill).not.toBe(tableStateVisuals.ready.fill);
     expect(tableStateVisuals.served.fill).not.toBe(tableStateVisuals.open_empty.fill);
   });
 

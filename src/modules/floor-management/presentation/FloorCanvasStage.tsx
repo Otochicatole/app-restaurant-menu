@@ -188,6 +188,41 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     };
   }, [stagePanning]);
 
+  const inPrepIdsKey = liveTables
+    .filter((table) => table.active && table.state === "in_prep" && !selectedIds.includes(table.id))
+    .map((table) => table.id)
+    .sort()
+    .join(",");
+  useEffect(() => {
+    if (!inPrepIdsKey || typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const ids = inPrepIdsKey.split(",");
+    let rafId = 0;
+    let startMs: number | null = null;
+    const tick = (now: number) => {
+      if (startMs === null) startMs = now;
+      const stageNode = stage.current;
+      const layerNode = layer.current as unknown as { batchDraw?: () => void } | null;
+      if (stageNode && typeof layerNode?.batchDraw === "function") {
+        // Gentle 2.4s cosine breathing opacity (0.06..0.40) so labels stay crisp
+        const phase = ((now - startMs) % 2400) / 2400;
+        const opacity = 0.23 - 0.17 * Math.cos(phase * Math.PI * 2);
+        let updated = false;
+        for (const id of ids) {
+          const pulseNode = stageNode.findOne(`#floor-table-pulse-${id}`) as unknown as { opacity?: (value: number) => void } | undefined;
+          if (typeof pulseNode?.opacity === "function") {
+            pulseNode.opacity(opacity);
+            updated = true;
+          }
+        }
+        if (updated) layerNode.batchDraw();
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [inPrepIdsKey]);
+
   const touchGeometry = (event: Konva.KonvaEventObject<TouchEvent>) => {
     const [a, b] = Array.from(event.evt.touches);
     const rect = container.current?.getBoundingClientRect();
@@ -533,6 +568,7 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
       : undefined;
   const visual = visualKey ? tableStateVisuals[visualKey] : undefined;
   const useCustomVisual = !selected && !unavailable && Boolean(visual && (visualKey !== "available" || occupied || reserved));
+  const isInPrep = !selected && !unavailable && visualKey === "in_prep";
   const fill = selected ? paint.tableSelected : unavailable ? paint.tableUnavailable : useCustomVisual ? visual!.fill : paint.table;
   const stroke = selected ? paint.tableSelectedEdge : useCustomVisual ? visual!.stroke : paint.tableEdge;
   const ink = useCustomVisual ? visual!.ink : paint.tableInk;
@@ -576,6 +612,11 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
       ))}
     </Group>
     {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={6} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} />}
+    {isInPrep && (
+      table.shape === "CIRCLE"
+        ? <Circle id={`floor-table-pulse-${table.id}`} radius={Math.max(1, table.width / 2 - 1)} fill="#fdba74" opacity={0.18} listening={false} />
+        : <Rect id={`floor-table-pulse-${table.id}`} x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={5} fill="#fdba74" opacity={0.18} listening={false} />
+    )}
     <Group rotation={-table.rotation} listening={false}>
       {showThreeLines ? (
         <>
