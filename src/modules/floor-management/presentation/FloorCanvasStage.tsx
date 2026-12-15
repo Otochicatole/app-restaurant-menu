@@ -209,8 +209,8 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
   useEffect(() => {
     if ((!hasInPrepTables && !hasReadyBadges) || typeof window === "undefined") return;
     const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-    const inPrepPeriod = reducedMotion ? 3400 : 2200;
-    const readyPeriod = reducedMotion ? 3400 : 2000;
+    const inPrepPeriod = reducedMotion ? 4400 : 3200;
+    const readyPeriod = reducedMotion ? 4200 : 3000;
     let rafId = 0;
     let startMs: number | null = null;
     type AnimatedNode = {
@@ -227,14 +227,13 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
     let cachedHalos: AnimatedNode[] | null = null;
     let cachedReadyPings1: AnimatedNode[] | null = null;
     let cachedReadyPings2: AnimatedNode[] | null = null;
-    let cachedReadyBadges: AnimatedNode[] | null = null;
 
     const applyRipple = (nodes: AnimatedNode[], t: number) => {
-      const fadeIn = Math.min(1, t / 0.15);
+      const fadeIn = Math.sin(Math.min(1, t / 0.2) * (Math.PI / 2));
       const easeOut = 1 - Math.pow(1 - t, 3);
-      const fadeOut = Math.pow(1 - t, 1.8);
-      const scale = 1 + easeOut * 1.15;
-      const opacity = 0.62 * fadeIn * fadeOut;
+      const fadeOut = Math.pow(1 - t, 1.6);
+      const scale = 1 + easeOut * 1.05;
+      const opacity = 0.52 * fadeIn * fadeOut;
       for (const node of nodes) {
         node.opacity?.(opacity);
         node.scaleX?.(scale);
@@ -251,7 +250,6 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
           cachedHalos = hasInPrepTables ? layerNode.find(".floor-table-halo") : [];
           cachedReadyPings1 = hasReadyBadges ? layerNode.find(".floor-table-ready-ping") : [];
           cachedReadyPings2 = hasReadyBadges ? layerNode.find(".floor-table-ready-ping-2") : [];
-          cachedReadyBadges = hasReadyBadges ? layerNode.find(".floor-table-ready-badge") : [];
         }
         let updated = false;
         if (hasInPrepTables && (cachedPulses.length > 0 || (cachedHalos?.length ?? 0) > 0)) {
@@ -265,18 +263,11 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
         }
         if (
           hasReadyBadges &&
-          ((cachedReadyPings1?.length ?? 0) > 0 ||
-            (cachedReadyPings2?.length ?? 0) > 0 ||
-            (cachedReadyBadges?.length ?? 0) > 0)
+          ((cachedReadyPings1?.length ?? 0) > 0 || (cachedReadyPings2?.length ?? 0) > 0)
         ) {
           const readyPhase = ((now - startMs) % readyPeriod) / readyPeriod;
           applyRipple(cachedReadyPings1 ?? [], readyPhase);
           applyRipple(cachedReadyPings2 ?? [], (readyPhase + 0.5) % 1);
-          const badgeScale = 1 + 0.08 * (0.5 - 0.5 * Math.cos(readyPhase * Math.PI * 2));
-          for (const node of cachedReadyBadges ?? []) {
-            node.scaleX?.(badgeScale);
-            node.scaleY?.(badgeScale);
-          }
           updated = true;
         }
         if (updated) {
