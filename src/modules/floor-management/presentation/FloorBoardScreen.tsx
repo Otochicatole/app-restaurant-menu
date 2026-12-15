@@ -38,6 +38,7 @@ import {
   tableStateVisuals,
 } from "./floor-table-status";
 import { FloorCanvas } from "./FloorCanvas";
+import { FloorResizableSidebar } from "./FloorResizableSidebar";
 import {
   FloorBoardInspector,
   buildAllocationTargets,
@@ -1147,52 +1148,47 @@ function FloorBoardContent({
         </div>
 
         {/* Zone 3: Full-Height Docked Operational Sidebar */}
-        {inspectorOpen && (
-          <>
-            <div
-              aria-hidden="true"
-              onClick={() => setInspectorOpen(false)}
-              className="fixed inset-0 z-30 bg-zinc-950/25 xl:hidden"
-            />
-            <aside
-              aria-label="Panel operativo de sala"
-              className="fixed inset-y-0 right-0 z-40 flex h-full w-full shrink-0 flex-col border-l border-[var(--floor-border,#cad9df)] bg-white shadow-xl sm:max-w-sm xl:static xl:z-auto xl:w-80 xl:max-w-none xl:shadow-none"
-            >
-              <FloorBoardInspector
-                activeTab={inspectorTab}
-                onTabChange={setInspectorTab}
-                tableFilter={tableFilter}
-                onTableFilterChange={setTableFilter}
-                roomName={room?.name ?? "la sala"}
-                when={when}
-                historical={historical}
-                canUseService={canUseService}
-                saving={saving}
-                tableCounts={tableCounts}
-                sectors={activeSectors}
-                tables={inspectorTables}
-                allocations={allocations}
-                serviceAccounts={serviceAccounts}
-                unservedGroups={service.snapshot?.unserved ?? []}
-                serviceLoading={serviceLoading}
-                serviceError={service.error}
-                kitchenHref={readOnly ? undefined : `/admin/restaurants/${encodeURIComponent(restaurantId)}/kitchen`}
-                selectedAllocationId={selectedAllocationId}
-                onSelectAllocationId={setSelectedAllocationId}
-                onTableAction={handleTableClick}
-                onOpenService={openServiceWindow}
-                onRecoverGroup={(group) => openServiceWindow({ ...group, recovery: true })}
-                onRefreshService={() => void service.refresh()}
-                onUpdateKitchenStatus={service.updateKitchenStatus}
-                onUpdateKitchenStatusBatch={service.updateKitchenStatusBatch}
-                onReleaseAllocation={askRelease}
-                canReleaseAllocation={canRelease}
-                serviceTargetsForAllocation={buildAllocationTargets}
-                onCloseMobile={() => setInspectorOpen(false)}
-              />
-            </aside>
-          </>
-        )}
+        <FloorResizableSidebar
+          open={inspectorOpen}
+          onOpenChange={setInspectorOpen}
+          ariaLabel="Panel operativo de sala"
+          storageKey="floor-board-sidebar-width"
+          borderClass="border-[var(--floor-border,#cad9df)]"
+          accentClass="group-hover:bg-[#155e75]/35"
+        >
+          <FloorBoardInspector
+            activeTab={inspectorTab}
+            onTabChange={setInspectorTab}
+            tableFilter={tableFilter}
+            onTableFilterChange={setTableFilter}
+            roomName={room?.name ?? "la sala"}
+            when={when}
+            historical={historical}
+            canUseService={canUseService}
+            saving={saving}
+            tableCounts={tableCounts}
+            sectors={activeSectors}
+            tables={inspectorTables}
+            allocations={allocations}
+            serviceAccounts={serviceAccounts}
+            unservedGroups={service.snapshot?.unserved ?? []}
+            serviceLoading={serviceLoading}
+            serviceError={service.error}
+            kitchenHref={readOnly ? undefined : `/admin/restaurants/${encodeURIComponent(restaurantId)}/kitchen`}
+            selectedAllocationId={selectedAllocationId}
+            onSelectAllocationId={setSelectedAllocationId}
+            onTableAction={handleTableClick}
+            onOpenService={openServiceWindow}
+            onRecoverGroup={(group) => openServiceWindow({ ...group, recovery: true })}
+            onRefreshService={() => void service.refresh()}
+            onUpdateKitchenStatus={service.updateKitchenStatus}
+            onUpdateKitchenStatusBatch={service.updateKitchenStatusBatch}
+            onReleaseAllocation={askRelease}
+            canReleaseAllocation={canRelease}
+            serviceTargetsForAllocation={buildAllocationTargets}
+            onCloseMobile={() => setInspectorOpen(false)}
+          />
+        </FloorResizableSidebar>
       </div>
 
       {/* Table Service & Onboarding Dialog */}

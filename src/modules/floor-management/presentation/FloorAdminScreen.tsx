@@ -36,6 +36,7 @@ import {
   type FloorTable,
 } from "../contracts";
 import { FloorCanvas, type FloorCanvasElement, type FloorInteractionMode } from "./FloorCanvas";
+import { FloorResizableSidebar } from "./FloorResizableSidebar";
 import { FloorSectorContextMenu } from "./FloorSectorContextMenu";
 import type { FixedTablePreset } from "./FloorAdminForms";
 import { FloorAdminInspector, type InspectorTab } from "./FloorAdminInspector";
@@ -1230,17 +1231,18 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
         </div>
 
         {/* Zone 3: Full-Height Docked Right Inspector Sidebar */}
-        {inspectorOpen && (
-          <>
-            <div
-              aria-hidden="true"
-              onClick={() => setInspectorOpen(false)}
-              className="fixed inset-0 z-30 bg-zinc-950/25 xl:hidden"
-            />
-            <aside className="fixed inset-y-0 right-0 left-16 z-40 flex h-full flex-col border-l border-stone-200 bg-white shadow-xl sm:left-auto sm:w-full sm:max-w-sm xl:static xl:z-auto xl:w-80 xl:max-w-none xl:shadow-none">
-              <FloorAdminInspector
-                onCloseMobile={() => setInspectorOpen(false)}
-                room={draft}
+        <FloorResizableSidebar
+          open={inspectorOpen}
+          onOpenChange={setInspectorOpen}
+          ariaLabel="Inspector del salón"
+          storageKey="floor-admin-sidebar-width"
+          borderClass="border-stone-200"
+          mobileOffsetClass="left-16 sm:left-auto"
+          accentClass="group-hover:bg-[#3d5934]/35"
+        >
+          <FloorAdminInspector
+            onCloseMobile={() => setInspectorOpen(false)}
+            room={draft}
               config={config}
               dirty={dirty}
               activeTab={sidebarTab}
@@ -1304,9 +1306,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                 })
               }
             />
-          </aside>
-          </>
-        )}
+        </FloorResizableSidebar>
       </div>
 
       {sectorMenu && selectedSector && selectedSector.active && !busy && !confirmation && !placement && (
