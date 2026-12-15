@@ -1,31 +1,31 @@
 .screen {
-  --floor-canvas: #eef4f6;
-  --floor-surface: #fff;
-  --floor-ink: #173642;
-  --floor-muted: #4b6470;
-  --floor-action: #155e75;
-  --floor-action-hover: #0e4d63;
-  --floor-hover: #e6f2f6;
-  --floor-border: #cad9df;
-  --floor-border-hover: #9fb8c3;
-  --floor-focus: #0e7490;
-  --floor-scrollbar: #a5bbc4;
-  --tool-window-header: #eaf3f6;
-  --tool-window-border: #cad9df;
-  --tool-window-ink: #173642;
-  --tool-window-muted: #4b6470;
-  --tool-window-hover: #dcecf2;
-  --tool-window-focus: #0e7490;
+  --floor-canvas: #f1f5f9;
+  --floor-surface: #ffffff;
+  --floor-ink: #0f172a;
+  --floor-muted: #475569;
+  --floor-action: #0f172a;
+  --floor-action-hover: #1e293b;
+  --floor-hover: #f1f5f9;
+  --floor-border: #e2e8f0;
+  --floor-border-hover: #cbd5e1;
+  --floor-focus: #0284c7;
+  --floor-scrollbar: #cbd5e1;
+  --tool-window-header: #f8fafc;
+  --tool-window-border: #e2e8f0;
+  --tool-window-ink: #0f172a;
+  --tool-window-muted: #475569;
+  --tool-window-hover: #f1f5f9;
+  --tool-window-focus: #0284c7;
   color: var(--floor-ink);
   background: var(--floor-canvas);
   caret-color: var(--floor-focus);
-  accent-color: var(--floor-action);
+  accent-color: var(--floor-focus);
   scrollbar-color: var(--floor-scrollbar) transparent;
 }
 
 .screen ::selection {
-  color: #103746;
-  background: #cce5ee;
+  color: #0c4a6e;
+  background: #e0f2fe;
 }
 
 .screen :global(button[aria-label="Cerrar sesión"]) {

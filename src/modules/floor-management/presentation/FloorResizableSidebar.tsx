@@ -154,7 +154,7 @@ export function FloorResizableSidebar({
           title={open ? "Contraer panel lateral" : "Expandir panel lateral"}
           aria-expanded={open}
           onClick={() => onOpenChange(!open)}
-          className={`hidden xl:inline-flex absolute -left-6 top-1/2 z-20 h-12 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-l-lg border border-r-0 bg-white text-zinc-700 shadow-xs transition-colors duration-200 hover:bg-zinc-50 hover:text-zinc-950 ${borderClass}`}
+          className={`hidden xl:inline-flex absolute -left-6 top-1/2 z-20 h-12 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-l-lg border border-r-0 bg-white text-slate-600 shadow-[0_2px_8px_rgba(15,23,42,0.08)] transition-colors duration-200 hover:bg-slate-50 hover:text-slate-950 ${borderClass}`}
         >
           <ChevronRight
             size={15}
@@ -195,12 +195,12 @@ export function FloorResizableSidebar({
             >
               <span
                 aria-hidden="true"
-                className={`h-full w-0.5 transition-colors duration-200 ${dragging ? "bg-zinc-500" : `bg-transparent ${accentClass}`}`}
+                className={`h-full w-0.5 transition-colors duration-200 ${dragging ? "bg-sky-500/60" : `bg-transparent ${accentClass}`}`}
               />
               <span
                 aria-hidden="true"
                 className={`absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-full transition-opacity duration-200 ${
-                  dragging ? "bg-zinc-600 opacity-100" : "bg-zinc-400/80 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                  dragging ? "bg-sky-600 opacity-100" : "bg-slate-400/80 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
                 }`}
               />
             </div>

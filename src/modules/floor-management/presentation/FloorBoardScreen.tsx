@@ -675,14 +675,14 @@ function FloorBoardContent({
         : undefined;
 
   const topBarButton =
-    "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--floor-focus,#0e7490)] disabled:cursor-not-allowed disabled:opacity-45";
+    "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--floor-focus,#0284c7)] disabled:cursor-not-allowed disabled:opacity-45";
 
   return (
-    <main data-admin-panel data-floor-operations className={`${styles.screen} flex h-dvh w-full max-w-full flex-col overflow-hidden bg-[#eef4f6]`}>
+    <main data-admin-panel data-floor-operations className={`${styles.screen} flex h-dvh w-full max-w-full flex-col overflow-hidden bg-[#f1f5f9]`}>
       <h1 className="sr-only">Sala · {restaurantName}</h1>
 
       {/* Zone 1: Structural Top Operational Bar */}
-      <header className="relative z-30 shrink-0 border-b border-[var(--floor-border,#cad9df)] bg-white px-3 py-2 sm:px-4">
+      <header className="relative z-30 shrink-0 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur-xs sm:px-4">
         <nav aria-label="Herramientas de sala" className="flex w-full flex-wrap items-center justify-between gap-2">
         {/* Left: Room Selector, Schedule Picker & Sync Status */}
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -700,14 +700,14 @@ function FloorBoardContent({
                 setScheduleOpen(false);
                 setRoomsMenuOpen((open) => !open);
               }}
-              className="inline-flex h-10 max-w-60 items-center gap-2 rounded-xl border border-[var(--floor-border,#cad9df)] bg-[#f7fbfc] px-3 text-left transition-colors hover:bg-[var(--floor-hover,#e6f2f6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--floor-focus,#0e7490)] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-9 max-w-60 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--floor-focus,#0284c7)] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Building2 size={16} className="shrink-0 text-[var(--floor-action,#155e75)]" aria-hidden="true" />
+              <Building2 size={15} className="shrink-0 text-slate-600" aria-hidden="true" />
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[10px] font-medium text-[var(--floor-muted,#4b6470)]">{restaurantName}</span>
-                <span className="block truncate text-xs font-bold text-[var(--floor-ink,#173642)]">{room?.name ?? "Elegir salón"}</span>
+                <span className="block truncate text-[10px] font-medium text-slate-500">{restaurantName}</span>
+                <span className="block truncate text-xs font-semibold text-slate-900">{room?.name ?? "Elegir salón"}</span>
               </span>
-              <ChevronDown size={14} className="shrink-0 text-[var(--floor-muted,#4b6470)]" aria-hidden="true" />
+              <ChevronDown size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
             </button>
 
             {roomsMenuOpen && (
@@ -715,9 +715,9 @@ function FloorBoardContent({
                 ref={roomsPopupRef}
                 id={roomsPopupId}
                 tabIndex={-1}
-                className="absolute left-0 top-[calc(100%+0.5rem)] z-40 max-h-[min(22rem,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--floor-border,#cad9df)] bg-white p-2.5 shadow-[0_12px_32px_-8px_rgba(15,45,58,0.2)] outline-none"
+                className="absolute left-0 top-[calc(100%+0.5rem)] z-40 max-h-[min(22rem,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.18)] outline-none"
               >
-                <p className="mb-1.5 px-2 text-xs font-bold text-[var(--floor-ink,#173642)]">Elegir salón</p>
+                <p className="mb-1.5 px-2 text-xs font-semibold text-slate-900">Elegir salón</p>
                 <nav aria-label="Salones" className="space-y-1">
                   {(board?.rooms ?? [])
                     .filter((item) => item.active)
@@ -742,17 +742,17 @@ function FloorBoardContent({
                           setRoomsMenuOpen(false);
                           roomsTriggerRef.current?.focus();
                         }}
-                        className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[var(--floor-hover,#e6f2f6)] focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0e7490)] ${
-                          item.id === roomId ? "bg-[var(--floor-hover,#e6f2f6)] font-semibold text-[var(--floor-ink,#173642)]" : ""
+                        className={`flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0284c7)] ${
+                          item.id === roomId ? "bg-slate-100 font-semibold text-slate-950" : "text-slate-700"
                         }`}
                       >
                         <span className="min-w-0 truncate">{item.name}</span>
-                        {item.id === roomId && <Check size={15} className="shrink-0 text-[var(--floor-action,#155e75)]" />}
+                        {item.id === roomId && <Check size={15} className="shrink-0 text-slate-900" />}
                       </button>
                     ))}
                 </nav>
                 {!(board?.rooms ?? []).some((item) => item.active) && (
-                  <p className="px-2 py-3 text-xs text-[var(--floor-muted,#4b6470)]">No hay salones activos disponibles.</p>
+                  <p className="px-2 py-3 text-xs text-slate-500">No hay salones activos disponibles.</p>
                 )}
               </div>
             )}
@@ -773,7 +773,7 @@ function FloorBoardContent({
               className={`${topBarButton} border ${
                 historical
                   ? "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
-                  : "border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]"
+                  : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
               }`}
             >
               <CalendarClock size={15} aria-hidden="true" />
@@ -787,13 +787,13 @@ function FloorBoardContent({
                 role="dialog"
                 aria-modal="false"
                 aria-label="Fecha y hora"
-                className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--floor-border,#cad9df)] bg-white p-4 shadow-[0_12px_32px_-8px_rgba(15,45,58,0.2)]"
+                className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.18)]"
               >
                 <form className="space-y-3" onSubmit={applySchedule}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h2 className="text-sm font-bold text-[var(--floor-ink,#173642)]">Consultar horario</h2>
-                      <p className="mt-0.5 text-xs text-[var(--floor-muted,#4b6470)]">
+                      <h2 className="text-sm font-semibold text-slate-950">Consultar horario</h2>
+                      <p className="mt-0.5 text-xs text-slate-500">
                         Horarios en {board?.timeZone ?? "hora local"}.
                       </p>
                     </div>
@@ -801,13 +801,13 @@ function FloorBoardContent({
                       type="button"
                       aria-label="Cerrar horario"
                       onClick={() => setScheduleOpen(false)}
-                      className="rounded-md p-1 text-[var(--floor-muted,#4b6470)] hover:bg-[var(--floor-hover,#e6f2f6)] hover:text-[var(--floor-ink,#173642)]"
+                      className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                     >
                       <X size={15} aria-hidden="true" />
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
-                    <label className="grid gap-1 text-xs font-medium text-[var(--floor-muted,#4b6470)]">
+                    <label className="grid gap-1 text-xs font-medium text-slate-600">
                       Fecha
                       <input
                         type="date"
@@ -817,7 +817,7 @@ function FloorBoardContent({
                         onChange={(event) => setSchedule((value) => ({ ...value, date: event.target.value }))}
                       />
                     </label>
-                    <label className="grid gap-1 text-xs font-medium text-[var(--floor-muted,#4b6470)]">
+                    <label className="grid gap-1 text-xs font-medium text-slate-600">
                       Hora
                       <input
                         type="time"
@@ -855,7 +855,7 @@ function FloorBoardContent({
             )}
           </div>
 
-          <div className="inline-flex items-center rounded-lg border border-transparent md:border-[var(--floor-border,#cad9df)] md:bg-[#f7fbfc] md:px-2.5 md:py-1.5 text-[11px] text-[var(--floor-muted,#4b6470)]">
+          <div className="inline-flex items-center rounded-lg border border-transparent md:border-slate-200 md:bg-slate-50 md:px-2.5 md:py-1.5 text-[11px] font-medium tabular-nums text-slate-500">
             <span role="status" className="sr-only md:not-sr-only md:inline">{syncedTimeLabel}</span>
           </div>
 
@@ -870,7 +870,7 @@ function FloorBoardContent({
               void refresh();
               void service.refresh();
             }}
-            className={`${topBarButton} border border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]`}
+            className={`${topBarButton} border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950`}
           >
             {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
             <span className="hidden 2xl:inline">Actualizar</span>
@@ -883,17 +883,17 @@ function FloorBoardContent({
             <div
               role="group"
               aria-label="Modo del tablero"
-              className="flex items-center rounded-lg border border-[var(--floor-border,#cad9df)] bg-[#eef4f6] p-0.5"
+              className="flex items-center rounded-lg border border-slate-200/80 bg-slate-100 p-0.5"
             >
               <button
                 {...transientButtonProps}
                 type="button"
                 aria-pressed={interactionMode === "service"}
                 onClick={() => setInteractionMode("service")}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-all ${
                   interactionMode === "service"
-                    ? "bg-[var(--floor-action,#155e75)] text-white"
-                    : "text-[var(--floor-ink,#173642)] hover:bg-white"
+                    ? "bg-white text-slate-950 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-950"
                 }`}
               >
                 <ReceiptText size={14} aria-hidden="true" />
@@ -904,10 +904,10 @@ function FloorBoardContent({
                 type="button"
                 aria-pressed={interactionMode === "pan"}
                 onClick={() => setInteractionMode("pan")}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-all ${
                   interactionMode === "pan"
-                    ? "bg-[var(--floor-action,#155e75)] text-white"
-                    : "text-[var(--floor-ink,#173642)] hover:bg-white"
+                    ? "bg-white text-slate-950 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-950"
                 }`}
               >
                 <Hand size={14} aria-hidden="true" />
@@ -921,26 +921,29 @@ function FloorBoardContent({
               <button
                 type="button"
                 onClick={() => focusTableFilter("available")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#cad9df] bg-[#f4fafb] px-2.5 text-xs font-semibold text-[#155e75] hover:bg-[#e6f2f6]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
               >
+                <span className="h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />
                 <span>Libres</span>
-                <span className="tabular-nums">{tableCounts.free}</span>
+                <span className="font-semibold text-slate-950 tabular-nums">{tableCounts.free}</span>
               </button>
               <button
                 type="button"
                 onClick={() => focusTableFilter("reserved")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e7cab8] bg-[#fdf5ef] px-2.5 text-xs font-semibold text-[#8c4b2e] hover:bg-[#f8ebe2]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e7cab8] bg-[#fdf9f6] px-2.5 text-xs font-medium text-[#8c4b2e] transition-colors hover:bg-[#f8ebe2]"
               >
+                <span className="h-2 w-2 rounded-full bg-[#b87654]" aria-hidden="true" />
                 <span>Reserv.</span>
-                <span className="tabular-nums">{tableCounts.reserved}</span>
+                <span className="font-semibold tabular-nums">{tableCounts.reserved}</span>
               </button>
               <button
                 type="button"
                 onClick={() => focusTableFilter("occupied")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#9ec9d8] bg-[#eaf5f9] px-2.5 text-xs font-semibold text-[#0e4d63] hover:bg-[#dbeff5]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 text-xs font-medium text-sky-900 transition-colors hover:bg-sky-100/70"
               >
+                <span className="h-2 w-2 rounded-full bg-sky-600" aria-hidden="true" />
                 <span>Ocup.</span>
-                <span className="tabular-nums">{tableCounts.occupied}</span>
+                <span className="font-semibold tabular-nums">{tableCounts.occupied}</span>
               </button>
               {sectorAlert && (
                 <button
@@ -968,13 +971,19 @@ function FloorBoardContent({
             onClick={() => openInspectorTab("reservations")}
             className={`${topBarButton} border ${
               inspectorOpen && inspectorTab === "reservations"
-                ? "border-[var(--floor-action,#155e75)] bg-[#e6f2f6] text-[var(--floor-ink,#173642)]"
-                : "border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]"
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
             }`}
           >
             <List size={15} aria-hidden="true" />
             <span className="hidden sm:inline">Reservas</span>
-            <span className="rounded-full bg-[#eef4f6] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[var(--floor-muted,#4b6470)]">
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                inspectorOpen && inspectorTab === "reservations"
+                  ? "bg-white/20 text-white"
+                  : "bg-slate-100 text-slate-600"
+              }`}
+            >
               {allocations.length}
             </span>
           </button>
@@ -989,14 +998,20 @@ function FloorBoardContent({
               onClick={() => openInspectorTab("accounts")}
               className={`${topBarButton} border ${
                 inspectorOpen && inspectorTab === "accounts"
-                  ? "border-[var(--floor-action,#155e75)] bg-[#e6f2f6] text-[var(--floor-ink,#173642)]"
-                  : "border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]"
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
               }`}
             >
               <ReceiptText size={15} aria-hidden="true" />
               <span className="hidden sm:inline">Cuentas</span>
               {openAccountsCount > 0 && (
-                <span className="rounded-full bg-[var(--floor-action,#155e75)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    inspectorOpen && inspectorTab === "accounts"
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-900 text-white"
+                  }`}
+                >
                   {openAccountsCount}
                 </span>
               )}
@@ -1013,10 +1028,10 @@ function FloorBoardContent({
               onClick={() => openInspectorTab("kitchen")}
               className={`${topBarButton} border ${
                 inspectorOpen && inspectorTab === "kitchen"
-                  ? "border-[var(--floor-action,#155e75)] bg-[#e6f2f6] text-[var(--floor-ink,#173642)]"
+                  ? "border-slate-900 bg-slate-900 text-white"
                   : kitchenReadyCount > 0
                     ? "border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100"
-                    : "border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
               }`}
             >
               <ChefHat size={15} aria-hidden="true" />
@@ -1025,8 +1040,10 @@ function FloorBoardContent({
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     kitchenReadyCount > 0
-                      ? "bg-emerald-700 text-white"
-                      : "bg-[#eef4f6] text-[var(--floor-ink,#173642)]"
+                      ? "bg-emerald-600 text-white"
+                      : inspectorOpen && inspectorTab === "kitchen"
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-700"
                   }`}
                 >
                   {kitchenReadyCount > 0 && (
@@ -1050,7 +1067,7 @@ function FloorBoardContent({
             title={inspectorOpen ? "Ocultar panel lateral" : "Mostrar panel lateral"}
             aria-pressed={inspectorOpen}
             onClick={() => setInspectorOpen((open) => !open)}
-            className={`${topBarButton} border border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]`}
+            className={`${topBarButton} border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950`}
           >
             <PanelRight size={15} aria-hidden="true" />
             <span className="hidden xl:inline">{inspectorOpen ? "Panel" : "Ver panel"}</span>
@@ -1067,7 +1084,7 @@ function FloorBoardContent({
                 if (navigationDisabled) event.preventDefault();
                 else setRoomsMenuOpen(false);
               }}
-              className={`${topBarButton} border border-[var(--floor-border,#cad9df)] bg-white text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)] ${
+              className={`${topBarButton} border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950 ${
                 navigationDisabled ? "cursor-not-allowed opacity-50" : ""
               }`}
             >
@@ -1089,7 +1106,7 @@ function FloorBoardContent({
           tabIndex={-1}
           role="region"
           aria-label="Tablero principal de sala"
-          className="relative min-w-0 flex-1 bg-[#eef4f6] outline-none"
+          className="relative min-w-0 flex-1 bg-[#f1f5f9] outline-none"
         >
           {boardRoom && (
             <FloorCanvas
@@ -1110,11 +1127,11 @@ function FloorBoardContent({
           {!room && (
             <div className="absolute inset-0 grid place-items-center p-8">
               <div className="max-w-sm text-center">
-                <Building2 size={30} className="mx-auto mb-4 text-[#4b6470]" aria-hidden="true" />
-                <h2 className="text-lg font-semibold text-[var(--floor-ink,#173642)]">
+                <Building2 size={30} className="mx-auto mb-4 text-slate-500" aria-hidden="true" />
+                <h2 className="text-lg font-semibold text-slate-950">
                   {board ? "No hay salones activos" : "Preparando la sala…"}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--floor-muted,#4b6470)]">
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   {board ? "Usá la barra superior para administrar los salones o volvé a actualizar." : "Cargando sectores y mesas asignadas."}
                 </p>
               </div>
@@ -1124,7 +1141,7 @@ function FloorBoardContent({
           {/* Subtle Top Feedback Strip */}
           <div className="pointer-events-none absolute left-3 right-3 top-2 z-10 max-w-lg space-y-2">
             {canUseService && interactionMode === "service" && (
-              <p className="w-fit rounded-lg border border-[var(--floor-border,#cad9df)] bg-white/95 px-2.5 py-1 text-xs font-medium text-[var(--floor-ink,#173642)] shadow-xs">
+              <p className="w-fit rounded-lg border border-slate-200/90 bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs">
                 {historical ? "Consulta de servicio · solo lectura" : "Tocá una mesa para abrirla o ver su cuenta"}
               </p>
             )}
@@ -1153,8 +1170,8 @@ function FloorBoardContent({
           onOpenChange={setInspectorOpen}
           ariaLabel="Panel operativo de sala"
           storageKey="floor-board-sidebar-width"
-          borderClass="border-[var(--floor-border,#cad9df)]"
-          accentClass="group-hover:bg-[#155e75]/35"
+          borderClass="border-slate-200"
+          accentClass="group-hover:bg-sky-500/40"
         >
           <FloorBoardInspector
             activeTab={inspectorTab}

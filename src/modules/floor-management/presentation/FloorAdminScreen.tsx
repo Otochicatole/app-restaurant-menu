@@ -61,7 +61,7 @@ const defaultTablePreset: FixedTablePreset = { shape: "SQUARE", capacity: 4, wid
 const sameElement = (a: FloorCanvasElement, b: FloorCanvasElement) => a.kind === b.kind && a.id === b.id;
 
 const topBarButtonBase =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d5934] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap";
 
 function uniqueName(base: string, existing: string[]) {
   if (!existing.includes(base)) return base;
@@ -826,14 +826,14 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
   return (
     <main
       data-admin-panel
-      className={`fixed inset-y-0 left-16 right-0 isolate flex h-dvh flex-col overflow-hidden bg-[#f5f2e9] text-zinc-950 selection:bg-[#d6e8d4] ${
+      className={`fixed inset-y-0 left-16 right-0 isolate flex h-dvh flex-col overflow-hidden bg-[#f1f5f9] text-slate-950 selection:bg-sky-100 selection:text-sky-950 ${
         confirmation ? "z-50" : ""
       }`}
     >
       <h1 className="sr-only">Editor de salones · {config?.restaurantName ?? "Restaurante"}</h1>
 
       {/* Zone 1: Top Studio Header Bar */}
-      <header className="relative z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-2 sm:px-4">
+      <header className="relative z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur-xs sm:px-4">
         {/* Left: Restaurant & Quick Room Switcher */}
         <div className="flex min-w-0 items-center gap-2">
           <div ref={roomsMenuRef} className="relative">
@@ -849,24 +849,24 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                 setElementsMenuOpen(false);
                 setRoomsMenuOpen((open) => !open);
               }}
-              className="inline-flex h-9 max-w-[14rem] items-center gap-2 rounded-lg border border-stone-200 bg-[#f8faf7] px-2.5 text-left text-xs font-semibold text-[#182618] hover:bg-[#edf2e9] disabled:opacity-45 sm:max-w-[18rem]"
+              className="inline-flex h-9 max-w-[14rem] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 text-left text-xs font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-100/80 disabled:opacity-45 sm:max-w-[18rem]"
             >
-              <Building2 size={15} className="shrink-0 text-[#3d5934]" aria-hidden="true" />
+              <Building2 size={15} className="shrink-0 text-slate-600" aria-hidden="true" />
               <span className="truncate">{draft?.name ?? (config ? "Sin salones" : "Cargando…")}</span>
               {draft && (
-                <span className="hidden text-[11px] font-normal text-[#46543e] tabular-nums sm:inline">
+                <span className="hidden text-[11px] font-medium text-slate-500 tabular-nums sm:inline">
                   {draft.width}×{draft.height}
                 </span>
               )}
-              <ChevronDown size={14} className="shrink-0 text-stone-500" aria-hidden="true" />
+              <ChevronDown size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
             </button>
 
             {roomsMenuOpen && (
               <nav
                 aria-label="Selector rápido de salones"
-                className="absolute left-0 top-[calc(100%+0.375rem)] z-40 w-72 rounded-xl border border-stone-200 bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(24,38,24,0.18)]"
+                className="absolute left-0 top-[calc(100%+0.375rem)] z-40 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.18)]"
               >
-                <div className="mb-1 border-b border-stone-100 px-2.5 py-1.5 text-[11px] font-medium text-[#46543e]">
+                <div className="mb-1 border-b border-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-500">
                   {config?.restaurantName ?? "Restaurante"}
                 </div>
                 <div className="max-h-64 space-y-0.5 overflow-y-auto">
@@ -879,15 +879,15 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                         onClick={() => selectRoom(room)}
                         className={`flex min-h-9 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2.5 text-left text-xs font-medium transition-colors ${
                           draft?.id === room.id
-                            ? "bg-[#edf2e9] font-semibold text-[#182618]"
-                            : "text-zinc-800 hover:bg-stone-50"
+                            ? "bg-slate-100 font-semibold text-slate-950"
+                            : "text-slate-700 hover:bg-slate-50"
                         }`}
                       >
                         <span className="truncate">
                           {room.name}
                           {!room.active && " · Archivado"}
                         </span>
-                        {draft?.id === room.id && <Check size={14} className="shrink-0 text-[#3d5934]" />}
+                        {draft?.id === room.id && <Check size={14} className="shrink-0 text-slate-900" />}
                       </button>
                       <button
                         {...transientButtonProps}
@@ -896,7 +896,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                         aria-label={`Eliminar salón ${room.name}`}
                         title={`Eliminar salón ${room.name}`}
                         onClick={() => deleteRoom(room)}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-45"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-45"
                       >
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
@@ -908,7 +908,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                   type="button"
                   disabled={!config || busy}
                   onClick={createRoom}
-                  className="mt-1 flex min-h-9 w-full items-center gap-1.5 border-t border-stone-100 px-2.5 pt-2 text-xs font-semibold text-[#2d4628] hover:text-[#182618]"
+                  className="mt-1 flex min-h-9 w-full items-center gap-1.5 border-t border-slate-100 px-2.5 pt-2 text-xs font-semibold text-slate-700 hover:text-slate-950"
                 >
                   <Plus size={14} aria-hidden="true" />
                   Nuevo salón
@@ -917,7 +917,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             )}
           </div>
           {draft && !draft.active && (
-            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-700">
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
               Archivado
             </span>
           )}
@@ -928,7 +928,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
           <div
             role="group"
             aria-label="Modo del plano"
-            className="flex items-center rounded-lg border border-stone-200 bg-stone-50 p-0.5"
+            className="flex items-center rounded-lg border border-slate-200/80 bg-slate-100 p-0.5"
           >
             <button
               {...transientButtonProps}
@@ -939,8 +939,8 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                 setPlacement(null);
                 setInteractionMode("select");
               }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors disabled:opacity-45 ${
-                interactionMode === "select" ? "bg-[#3d5934] text-white" : "text-zinc-700 hover:bg-white"
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-all disabled:opacity-45 ${
+                interactionMode === "select" ? "bg-white text-slate-950 shadow-2xs" : "text-slate-600 hover:text-slate-950"
               }`}
             >
               <MousePointer2 size={14} aria-hidden="true" />
@@ -955,8 +955,8 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                 setPlacement(null);
                 setInteractionMode("pan");
               }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors disabled:opacity-45 ${
-                interactionMode === "pan" ? "bg-[#3d5934] text-white" : "text-zinc-700 hover:bg-white"
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-all disabled:opacity-45 ${
+                interactionMode === "pan" ? "bg-white text-slate-950 shadow-2xs" : "text-slate-600 hover:text-slate-950"
               }`}
             >
               <Hand size={14} aria-hidden="true" />
@@ -964,7 +964,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             </button>
           </div>
 
-          <span aria-hidden className="hidden h-5 w-px bg-stone-200 sm:inline-block" />
+          <span aria-hidden className="hidden h-5 w-px bg-slate-200 sm:inline-block" />
 
           <button
             {...transientButtonProps}
@@ -972,7 +972,11 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             aria-pressed={placement === "sector"}
             disabled={!draft || busy || Boolean(placement)}
             onClick={() => beginPlacement("sector")}
-            className={`${topBarButtonBase} bg-[#182618] text-white hover:bg-[#2d4628]`}
+            className={`${topBarButtonBase} border ${
+              placement === "sector"
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
+            }`}
           >
             <MapPin size={14} aria-hidden="true" />
             <span>Agregar sector</span>
@@ -984,7 +988,11 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             aria-pressed={placement === "table"}
             disabled={!draft || busy || Boolean(placement) || !activeSectors.length}
             onClick={() => beginPlacement("table")}
-            className={`${topBarButtonBase} bg-[#2d4628] text-white hover:bg-[#3d5934]`}
+            className={`${topBarButtonBase} border ${
+              placement === "table"
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
+            }`}
           >
             <Package size={14} aria-hidden="true" />
             <span>Agregar mesa</span>
@@ -1002,7 +1010,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                 setRoomsMenuOpen(false);
                 setElementsMenuOpen((open) => !open);
               }}
-              className={`${topBarButtonBase} border border-stone-200 bg-white text-zinc-800 hover:bg-stone-50`}
+              className={`${topBarButtonBase} border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50`}
             >
               <Shapes size={14} aria-hidden="true" />
               <span>Agregar elemento</span>
@@ -1013,7 +1021,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
               <div
                 role="menu"
                 aria-label="Insertar elemento"
-                className="absolute right-0 top-[calc(100%+0.375rem)] z-40 w-44 rounded-xl border border-stone-200 bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(24,38,24,0.18)]"
+                className="absolute right-0 top-[calc(100%+0.375rem)] z-40 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.18)]"
               >
                 {(
                   [
@@ -1028,7 +1036,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
                     type="button"
                     role="menuitem"
                     onClick={() => beginPlacement(type)}
-                    className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-semibold text-zinc-800 hover:bg-[#edf2e9]"
+                    className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                   >
                     <Plus size={14} aria-hidden="true" />
                     {label}
@@ -1062,8 +1070,8 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             onClick={() => setShowGrid((value) => !value)}
             className={`${topBarButtonBase} border ${
               showGrid
-                ? "border-[#3d5934] bg-[#edf2e9] text-[#182618] hover:bg-[#e1eadc]"
-                : "border-stone-200 bg-white text-zinc-700 hover:bg-stone-50"
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
             }`}
           >
             <Grid3x3 size={15} aria-hidden="true" />
@@ -1077,7 +1085,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             title={inspectorOpen ? "Ocultar panel lateral" : "Mostrar panel lateral"}
             aria-pressed={inspectorOpen}
             onClick={() => setInspectorOpen((open) => !open)}
-            className={`${topBarButtonBase} border border-stone-200 bg-white text-zinc-800 hover:bg-stone-50`}
+            className={`${topBarButtonBase} border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50`}
           >
             <PanelRight size={15} aria-hidden="true" />
             <span className="hidden xl:inline">{inspectorOpen ? "Panel" : "Ver panel"}</span>
@@ -1089,7 +1097,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             title="Ver sala"
             aria-disabled={busy || undefined}
             onClick={(event) => guardLink(event, roomHref)}
-            className={`${topBarButtonBase} border border-stone-200 bg-white text-zinc-800 hover:bg-stone-50`}
+            className={`${topBarButtonBase} border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50`}
           >
             <LayoutGrid size={15} aria-hidden="true" />
             <span className="hidden sm:inline">Ver sala</span>
@@ -1104,7 +1112,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
             onClick={() => {
               void save();
             }}
-            className={`${topBarButtonBase} bg-[#182618] px-3 text-white hover:bg-[#2d4628]`}
+            className={`${topBarButtonBase} bg-slate-900 px-3 text-white shadow-xs hover:bg-slate-800`}
           >
             {busy ? (
               <Loader2 size={15} className="animate-spin" aria-hidden="true" />
@@ -1119,7 +1127,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
       {/* Main Content Area: Unobstructed Canvas + Full-Height Docked Right Sidebar */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {/* Zone 2: Clean 2D Canvas */}
-        <div role="region" aria-label="Editor del salón" className="relative min-w-0 flex-1 bg-[#f5f2e9]">
+        <div role="region" aria-label="Editor del salón" className="relative min-w-0 flex-1 bg-[#f1f5f9]">
           {draft && (
             <FloorCanvas
               key={draft.id}
@@ -1161,11 +1169,11 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
           {!draft && (
             <div className="absolute inset-0 grid place-items-center p-6">
               <div className="max-w-sm text-center">
-                <Building2 size={30} className="mx-auto mb-4 text-[#607054]" aria-hidden="true" />
-                <h2 className="text-lg font-semibold text-zinc-950">
+                <Building2 size={30} className="mx-auto mb-4 text-slate-500" aria-hidden="true" />
+                <h2 className="text-lg font-semibold text-slate-950">
                   {config ? "Creá tu primer salón" : "Cargando salones…"}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#52634b]">
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   {config
                     ? "Definí las medidas, dibujá los sectores con sus cupos y ubicá las mesas fijas."
                     : "Preparando el editor del restaurante."}
@@ -1188,7 +1196,7 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
 
           {/* Subtle Status & Feedback Overlay */}
           <div className="pointer-events-none absolute left-3 right-3 top-2 z-10 max-w-xl space-y-2">
-            <p role="status" className="w-fit text-xs font-medium text-[#46543e]">
+            <p role="status" className="w-fit rounded-lg border border-slate-200/90 bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs">
               {status}
             </p>
             {error && (
@@ -1236,9 +1244,9 @@ function FloorAdminContent({ restaurantId }: { restaurantId: string }) {
           onOpenChange={setInspectorOpen}
           ariaLabel="Inspector del salón"
           storageKey="floor-admin-sidebar-width"
-          borderClass="border-stone-200"
+          borderClass="border-slate-200"
           mobileOffsetClass="left-16 sm:left-auto"
-          accentClass="group-hover:bg-[#3d5934]/35"
+          accentClass="group-hover:bg-blue-500/40"
         >
           <FloorAdminInspector
             onCloseMobile={() => setInspectorOpen(false)}

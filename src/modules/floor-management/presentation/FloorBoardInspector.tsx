@@ -156,24 +156,24 @@ export function FloorBoardInspector({
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white text-[var(--floor-ink,#173642)]">
+    <div className="flex h-full min-h-0 flex-col bg-white text-slate-900">
       {onCloseMobile && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--floor-border,#cad9df)] px-3.5 py-2.5 xl:hidden">
-          <span className="min-w-0 truncate text-xs font-bold text-[var(--floor-ink,#173642)]">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-2.5 xl:hidden">
+          <span className="min-w-0 truncate text-xs font-semibold text-slate-900">
             Panel operativo · {roomName}
           </span>
           <button
             {...transientButtonProps}
             type="button"
             onClick={onCloseMobile}
-            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[var(--floor-border,#cad9df)] bg-white px-2.5 text-xs font-semibold text-[var(--floor-ink,#173642)] hover:bg-[var(--floor-hover,#e6f2f6)]"
+            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             Cerrar
           </button>
         </div>
       )}
-      <div className="shrink-0 border-b border-[var(--floor-border,#cad9df)] px-2.5 py-2 sm:px-3">
-        <div role="tablist" aria-label="Panel operativo de sala" className="grid min-w-0 w-full grid-flow-col auto-cols-fr gap-1 rounded-lg bg-[#eef4f6] p-1">
+      <div className="shrink-0 border-b border-slate-200 px-2.5 py-2 sm:px-3">
+        <div role="tablist" aria-label="Panel operativo de sala" className="grid min-w-0 w-full grid-flow-col auto-cols-fr gap-1 rounded-lg bg-slate-100 p-1">
           {tabs.map((tab) => {
             const active = visibleTab === tab.id;
             return (
@@ -187,17 +187,17 @@ export function FloorBoardInspector({
                   if (tab.id !== "reservations") onSelectAllocationId(null);
                   onTabChange(tab.id);
                 }}
-                className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0e7490)] sm:gap-1.5 sm:px-2 sm:text-xs ${
+                className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-sky-600 sm:gap-1.5 sm:px-2 sm:text-xs ${
                   active
-                    ? "bg-white text-[var(--floor-ink,#173642)] shadow-xs"
-                    : "text-[var(--floor-muted,#4b6470)] hover:text-[var(--floor-ink,#173642)]"
+                    ? "bg-white text-slate-950 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-950"
                 }`}
               >
                 <span className="truncate">{tab.label}</span>
                 {tab.count !== undefined && (
                   <span
                     className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                      active ? "bg-[#e6f2f6] text-[#155e75]" : "bg-white/80 text-[#4b6470]"
+                      active ? "bg-slate-100 text-slate-900" : "bg-white/80 text-slate-500"
                     }`}
                   >
                     {tab.count}
@@ -213,11 +213,11 @@ export function FloorBoardInspector({
         {visibleTab === "summary" && (
           <div className="space-y-4">
             {tableCounts && (
-              <section className="space-y-2.5 rounded-xl border border-[var(--floor-border,#cad9df)] bg-[#f7fbfc] p-3">
+              <section className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
                 <FloorTableSummary embedded counts={tableCounts} />
-                <div aria-label="Referencia de colores" className="flex flex-wrap gap-x-2.5 gap-y-1 border-t border-[var(--floor-border,#dbe5e9)] pt-2">
+                <div aria-label="Referencia de colores" className="flex flex-wrap gap-x-2.5 gap-y-1 border-t border-slate-200/80 pt-2">
                   {tableLegendItems.map((item) => (
-                    <span key={item.key} className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--floor-muted,#4b6470)]">
+                    <span key={item.key} className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600">
                       <span className={`h-2 w-2 rounded-full ${item.dotClass}`} aria-hidden="true" />
                       {item.label}
                     </span>
@@ -228,7 +228,7 @@ export function FloorBoardInspector({
 
             <section aria-label="Listado rápido de mesas" className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--floor-muted,#4b6470)]">
+                <h2 className="text-xs font-semibold text-slate-900">
                   Mesas activas ({filteredTables.length})
                 </h2>
                 {sectors.length > 1 && (
@@ -236,7 +236,7 @@ export function FloorBoardInspector({
                     aria-label="Filtrar mesas por sector"
                     value={sectorFilter}
                     onChange={(event) => setSectorFilter(event.target.value)}
-                    className="h-7 max-w-36 rounded-lg border border-[var(--floor-border,#cad9df)] bg-white px-2 text-xs font-medium text-[var(--floor-ink,#173642)] outline-none focus:border-[var(--floor-focus,#0e7490)]"
+                    className="h-7 max-w-36 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900 outline-none focus:border-sky-600"
                   >
                     <option value="all">Todos los sectores</option>
                     {sectors.map((sector) => (
@@ -248,7 +248,7 @@ export function FloorBoardInspector({
                 )}
               </div>
 
-              <div role="group" aria-label="Filtrar por estado de mesa" className="grid grid-cols-4 gap-1 rounded-lg bg-[#eef4f6] p-1">
+              <div role="group" aria-label="Filtrar por estado de mesa" className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1">
                 {(
                   [
                     { id: "all", label: "Todas" },
@@ -262,10 +262,10 @@ export function FloorBoardInspector({
                     type="button"
                     aria-pressed={tableFilter === option.id}
                     onClick={() => onTableFilterChange(option.id)}
-                    className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                    className={`rounded-md py-1 text-[11px] font-semibold transition-all ${
                       tableFilter === option.id
-                        ? "bg-white text-[var(--floor-ink,#173642)] shadow-xs"
-                        : "text-[var(--floor-muted,#4b6470)] hover:text-[var(--floor-ink,#173642)]"
+                        ? "bg-white text-slate-950 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-950"
                     }`}
                   >
                     {option.label}
@@ -275,20 +275,20 @@ export function FloorBoardInspector({
 
               {tables.length > 5 && (
                 <div className="relative">
-                  <Search size={14} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 my-auto text-[#4b6470]" />
+                  <Search size={14} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 my-auto text-slate-400" />
                   <input
                     type="search"
                     aria-label="Buscar mesa o cliente"
                     placeholder="Buscar mesa, sector o cliente…"
                     value={tableSearch}
                     onChange={(event) => setTableSearch(event.target.value)}
-                    className="h-9 w-full rounded-lg border border-[var(--floor-border,#cad9df)] bg-white pl-8 pr-3 text-xs text-[var(--floor-ink,#173642)] outline-none focus:border-[var(--floor-focus,#0e7490)]"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-sky-600"
                   />
                 </div>
               )}
 
               {!filteredTables.length ? (
-                <p className="rounded-xl border border-dashed border-[var(--floor-border,#cad9df)] p-4 text-center text-xs text-[var(--floor-muted,#4b6470)]">
+                <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
                   No hay mesas que coincidan con el filtro actual.
                 </p>
               ) : (
@@ -305,10 +305,10 @@ export function FloorBoardInspector({
                             {table.label}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-[var(--floor-ink,#173642)]">
+                            <p className="truncate text-xs font-semibold text-slate-900">
                               {table.customerName ? table.customerName : `Mesa ${table.label}`}
                             </p>
-                            <p className="truncate text-[11px] text-[var(--floor-muted,#4b6470)]">
+                            <p className="truncate text-[11px] text-slate-500">
                               {[
                                 sectorName,
                                 `${table.partySize ?? table.capacity}p`,
@@ -335,7 +335,7 @@ export function FloorBoardInspector({
                             </span>
                           </div>
                           {table.elapsedLabel && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold tabular-nums text-[var(--floor-muted,#4b6470)]">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold tabular-nums text-slate-500">
                               <Clock3 size={10} aria-hidden="true" />
                               {table.elapsedLabel}
                             </span>
@@ -352,7 +352,7 @@ export function FloorBoardInspector({
                             disabled={saving}
                             aria-label={`Gestionar mesa ${table.label}`}
                             onClick={() => onTableAction(table.id)}
-                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--floor-focus,#0e7490)] disabled:opacity-50 ${meta.rowClass}`}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-600 disabled:opacity-50 ${meta.rowClass}`}
                           >
                             {content}
                           </button>
@@ -409,12 +409,12 @@ export function FloorBoardInspector({
                   {...transientButtonProps}
                   type="button"
                   onClick={() => onSelectAllocationId(null)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--floor-action,#155e75)] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 hover:underline"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
                   Volver a reservas
                 </button>
-                <div className="rounded-xl border border-[var(--floor-border,#cad9df)] bg-[#f7fbfc] p-3.5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
                   <AllocationCard
                     allocation={detailAllocation}
                     serviceTargets={canUseService ? serviceTargetsForAllocation(detailAllocation) : []}
@@ -427,8 +427,8 @@ export function FloorBoardInspector({
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-bold text-[var(--floor-ink,#173642)]">Reservas de {roomName}</h2>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--floor-muted,#4b6470)]">
+                    <h2 className="text-sm font-semibold text-slate-950">Reservas de {roomName}</h2>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-500">
                       <Clock3 size={12} aria-hidden="true" />
                       {when} · {allocations.length} grupos con mesas asignadas.
                     </p>
@@ -437,20 +437,20 @@ export function FloorBoardInspector({
 
                 {allocations.length > 4 && (
                   <div className="relative">
-                    <Search size={14} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 my-auto text-[#4b6470]" />
+                    <Search size={14} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 my-auto text-slate-400" />
                     <input
                       type="search"
                       aria-label="Buscar reserva"
                       placeholder="Buscar por nombre, código o mesa…"
                       value={reservationSearch}
                       onChange={(event) => setReservationSearch(event.target.value)}
-                      className="h-9 w-full rounded-lg border border-[var(--floor-border,#cad9df)] bg-white pl-8 pr-3 text-xs text-[var(--floor-ink,#173642)] outline-none focus:border-[var(--floor-focus,#0e7490)]"
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-sky-600"
                     />
                   </div>
                 )}
 
                 {!filteredAllocations.length ? (
-                  <p className="rounded-xl border border-dashed border-[var(--floor-border,#cad9df)] p-5 text-center text-xs text-[var(--floor-muted,#4b6470)]">
+                  <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">
                     {allocations.length ? "No hay reservas que coincidan con tu búsqueda." : "No hay reservas asignadas para este horario."}
                   </p>
                 ) : (
@@ -458,7 +458,7 @@ export function FloorBoardInspector({
                     {filteredAllocations.map((allocation) => (
                       <div
                         key={allocation.id}
-                        className="rounded-xl border border-[var(--floor-border,#cad9df)] bg-white p-3"
+                        className="rounded-xl border border-slate-200 bg-white p-3"
                       >
                         <AllocationCard
                           allocation={allocation}
@@ -497,14 +497,14 @@ export function AllocationCard({
     <article className="space-y-2.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate font-semibold text-[var(--floor-ink,#173642)]">{allocation.customerName}</h3>
-          <p className="mt-0.5 text-xs text-[var(--floor-muted,#4b6470)]">
+          <h3 className="truncate font-semibold text-slate-900">{allocation.customerName}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">
             {allocation.poses.map((pose: FloorPose) => pose.label).join(" + ")} · {allocation.time} hs
             {allocation.source === "WALK_IN" && " · Sin reserva"}
           </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[var(--floor-muted,#4b6470)]">{allocation.code}</p>
+          <p className="mt-0.5 text-[11px] font-medium text-slate-500">{allocation.code}</p>
         </div>
-        <span className="flex shrink-0 items-center gap-1 rounded-lg bg-[var(--floor-hover,#e6f2f6)] px-2 py-1 text-xs font-semibold text-[var(--floor-action,#155e75)] tabular-nums">
+        <span className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-800 tabular-nums">
           <Users size={13} aria-hidden="true" />
           {allocation.partySize}
         </span>
@@ -520,7 +520,7 @@ export function AllocationCard({
         </p>
       )}
       {allocation.notes && (
-        <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--floor-muted,#4b6470)]">{allocation.notes}</p>
+        <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{allocation.notes}</p>
       )}
       <div className="flex flex-wrap gap-2 pt-0.5">
         {onDetails && (

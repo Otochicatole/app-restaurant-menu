@@ -88,7 +88,7 @@ function LiveTextInput({
     setText(value);
   }
   return (
-    <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
+    <label className="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
       {label}
       <input
         type="text"
@@ -102,7 +102,7 @@ function LiveTextInput({
           onCommit(raw);
         }}
         onBlur={() => setText(value)}
-        className={`${floorInputClass} min-h-10 font-medium text-zinc-950 ${className}`}
+        className={`${floorInputClass} min-h-10 font-medium text-slate-950 ${className}`}
       />
     </label>
   );
@@ -132,7 +132,7 @@ function LiveNumberInput({
     setText(String(value));
   }
   return (
-    <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
+    <label className="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
       {label}
       <input
         type="number"
@@ -152,7 +152,7 @@ function LiveNumberInput({
           onCommit(num);
         }}
         onBlur={() => setText(String(value))}
-        className={`${floorInputClass} min-h-10 tabular-nums text-zinc-950`}
+        className={`${floorInputClass} min-h-10 tabular-nums text-slate-950`}
       />
     </label>
   );
@@ -189,10 +189,10 @@ function QuotaNumberField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={`quota-${label}`} className="text-xs font-medium text-[#46543e]">
+        <label htmlFor={`quota-${label}`} className="text-xs font-medium text-slate-600">
           {label}
         </label>
-        <span className="text-[11px] font-semibold text-[#263e23] tabular-nums">
+        <span className="text-[11px] font-semibold text-slate-900 tabular-nums">
           {value !== undefined ? value : "Sin límite"}
         </span>
       </div>
@@ -203,7 +203,7 @@ function QuotaNumberField({
           aria-label={minusLabel}
           disabled={disabled || !value || value <= 1}
           onClick={() => onCommit(Math.max(1, (value ?? stepDelta + 1) - stepDelta))}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-800 hover:bg-stone-50 disabled:opacity-35"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-35"
         >
           <Minus size={14} aria-hidden="true" />
         </button>
@@ -229,7 +229,7 @@ function QuotaNumberField({
             }
           }}
           onBlur={() => setText(rawProp)}
-          className={`${floorInputClass} h-10 flex-1 text-center font-semibold tabular-nums text-zinc-950`}
+          className={`${floorInputClass} h-10 flex-1 text-center font-semibold tabular-nums text-slate-950`}
         />
         <button
           {...transientButtonProps}
@@ -237,7 +237,7 @@ function QuotaNumberField({
           aria-label={plusLabel}
           disabled={disabled || (value !== undefined && value >= max)}
           onClick={() => onCommit(Math.min(max, (value ?? 0) + stepDelta))}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-800 hover:bg-stone-50 disabled:opacity-35"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-35"
         >
           <Plus size={14} aria-hidden="true" />
         </button>
@@ -256,13 +256,13 @@ function RotationSelect({
   onChange: (next: FloorRotation) => void;
 }) {
   return (
-    <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
+    <label className="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
       Rotación
       <select
         disabled={disabled}
         value={value}
         onChange={(event) => onChange(Number(event.target.value) as FloorRotation)}
-        className={`${floorInputClass} min-h-10 px-2 text-zinc-950`}
+        className={`${floorInputClass} min-h-10 px-2 text-slate-950`}
       >
         {[0, 90, 180, 270].map((rot) => (
           <option key={rot} value={rot}>
@@ -286,14 +286,14 @@ function SelectionHeader({
   onCloseMobile?: () => void;
 }) {
   return (
-    <header className="shrink-0 border-b border-stone-200 bg-white px-3.5 py-2.5">
+    <header className="shrink-0 border-b border-slate-200 bg-white px-3.5 py-2.5">
       <div className="mb-1 flex items-center justify-between gap-2">
         <button
           {...transientButtonProps}
           type="button"
           disabled={disabled}
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3d5934] hover:text-[#182618] focus-visible:outline-2 focus-visible:outline-[#3d5934]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-sky-600"
         >
           <ArrowLeft size={14} aria-hidden="true" />
           Volver al salón
@@ -303,13 +303,13 @@ function SelectionHeader({
             {...transientButtonProps}
             type="button"
             onClick={onCloseMobile}
-            className="inline-flex h-7 shrink-0 items-center rounded-lg border border-stone-200 bg-white px-2 text-xs font-medium text-stone-700 hover:bg-stone-50 xl:hidden"
+            className="inline-flex h-7 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50 xl:hidden"
           >
             Cerrar
           </button>
         )}
       </div>
-      <h2 className="truncate text-base font-bold text-zinc-950">{title}</h2>
+      <h2 className="truncate text-base font-bold text-slate-950">{title}</h2>
     </header>
   );
 }
@@ -372,10 +372,10 @@ export function FloorAdminInspector({
             onCommit={(name) => onUpdateSector({ ...selectedSector, name })}
           />
 
-          <div className="space-y-3 rounded-xl border border-stone-200 bg-[#f8faf7] p-3.5">
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-[#182618]">Cupos del sector</h3>
-              <span className="text-[11px] font-semibold text-[#46543e] tabular-nums">
+              <h3 className="text-xs font-semibold text-slate-900">Cupos del sector</h3>
+              <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
                 {tableLimit !== null
                   ? `${sectorTables.length}/${tableLimit} mesas`
                   : `${sectorTables.length} ${sectorTables.length === 1 ? "mesa" : "mesas"}`}
@@ -406,10 +406,10 @@ export function FloorAdminInspector({
             />
           </div>
 
-          <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-3.5">
-            <h3 className="text-xs font-bold text-[#182618]">Nueva mesa en {selectedSector.name}</h3>
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <h3 className="text-xs font-semibold text-slate-900">Nueva mesa en {selectedSector.name}</h3>
             <div className="grid grid-cols-2 gap-2">
-              <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
+              <label className="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
                 Capacidad base
                 <input
                   type="number"
@@ -424,10 +424,10 @@ export function FloorAdminInspector({
                       setTablePreset((p) => ({ ...p, capacity: num }));
                     }
                   }}
-                  className={`${floorInputClass} min-h-10 tabular-nums text-zinc-950`}
+                  className={`${floorInputClass} min-h-10 tabular-nums text-slate-950`}
                 />
               </label>
-              <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
+              <label className="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
                 Forma inicial
                 <select
                   disabled={busy}
@@ -440,7 +440,7 @@ export function FloorAdminInspector({
                       height: shape === "RECTANGLE" ? 100 : p.width,
                     }));
                   }}
-                  className={`${floorInputClass} min-h-10 px-2 text-zinc-950`}
+                  className={`${floorInputClass} min-h-10 px-2 text-slate-950`}
                 >
                   <option value="SQUARE">Cuadrada</option>
                   <option value="RECTANGLE">Rectangular</option>
@@ -457,8 +457,8 @@ export function FloorAdminInspector({
                   onClick={() => setTablePreset((p) => ({ ...p, capacity: cap }))}
                   className={`h-8 flex-1 rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
                     tablePreset.capacity === cap
-                      ? "border-[#182618] bg-[#182618] text-white"
-                      : "border-stone-200 bg-white text-zinc-700 hover:bg-stone-50"
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   {cap}p
@@ -470,7 +470,7 @@ export function FloorAdminInspector({
               type="button"
               disabled={busy || atTableLimit || activeTables.length >= 200}
               onClick={() => onAddTableInSector(selectedSector.id, tablePreset)}
-              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#182618] px-3 text-xs font-semibold text-white transition hover:bg-[#2d4628] disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus size={15} aria-hidden="true" />
               Agregar mesa
@@ -478,11 +478,11 @@ export function FloorAdminInspector({
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-bold text-[#182618]">
+            <h3 className="text-xs font-semibold text-slate-900">
               Mesas del sector ({sectorTables.length})
             </h3>
             {sectorTables.length === 0 ? (
-              <p className="rounded-lg bg-stone-50 p-2.5 text-xs text-stone-600">
+              <p className="rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600">
                 Todavía no hay mesas en este sector.
               </p>
             ) : (
@@ -493,10 +493,10 @@ export function FloorAdminInspector({
                     type="button"
                     disabled={busy}
                     onClick={() => onSelectTable(table.id)}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-zinc-900 hover:border-[#3d5934] hover:bg-[#edf2e9]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-900 hover:border-blue-500 hover:bg-blue-50/70"
                   >
                     <span>{table.label}</span>
-                    <span className="text-[11px] font-normal text-stone-500 tabular-nums">
+                    <span className="text-[11px] font-normal text-slate-500 tabular-nums">
                       ({table.capacity}p)
                     </span>
                   </button>
@@ -505,8 +505,8 @@ export function FloorAdminInspector({
             )}
           </div>
 
-          <div className="space-y-3 border-t border-stone-200 pt-4">
-            <h3 className="text-xs font-bold text-[#182618]">Geometría y ubicación</h3>
+          <div className="space-y-3 border-t border-slate-200 pt-4">
+            <h3 className="text-xs font-semibold text-slate-900">Geometría y ubicación</h3>
             <div className="grid grid-cols-2 gap-2.5">
               <LiveNumberInput
                 label="Ancho del sector"
@@ -545,13 +545,13 @@ export function FloorAdminInspector({
           </div>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-stone-200 bg-white px-4 py-3">
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
           <button
             {...transientButtonProps}
             type="button"
             disabled={busy}
             onClick={onRotateSelection}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-zinc-800 hover:bg-stone-50 disabled:opacity-45"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-45"
           >
             <RotateCw size={14} aria-hidden="true" />
             Girar
@@ -586,13 +586,13 @@ export function FloorAdminInspector({
             onCommit={(label) => onUpdateTable({ ...selectedTable, label })}
           />
 
-          <label className="grid min-w-0 gap-1 text-xs font-medium text-[#46543e]">
+          <label className="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
             Sector del salón
             <select
               disabled={busy}
               value={selectedTable.locationId ?? ""}
               onChange={(e) => onReassignTableSector(selectedTable.id, e.target.value || undefined)}
-              className={`${floorInputClass} min-h-10 text-zinc-950`}
+              className={`${floorInputClass} min-h-10 text-slate-950`}
             >
               <option value="">Sin sector asignado</option>
               {activeSectors.map((sector) => (
@@ -603,7 +603,7 @@ export function FloorAdminInspector({
             </select>
           </label>
 
-          <div className="space-y-2 rounded-xl border border-stone-200 bg-[#f8faf7] p-3.5">
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
             <LiveNumberInput
               label="Capacidad nominal de referencia (personas)"
               value={selectedTable.capacity}
@@ -624,8 +624,8 @@ export function FloorAdminInspector({
                     onClick={() => onUpdateTable({ ...selectedTable, capacity: cap })}
                     className={`min-h-8 flex-1 rounded-lg border px-2 text-xs font-semibold tabular-nums transition-colors ${
                       active
-                        ? "border-[#182618] bg-[#182618] text-white"
-                        : "border-stone-200 bg-white text-zinc-700 hover:bg-stone-50"
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     {cap}p
@@ -636,7 +636,7 @@ export function FloorAdminInspector({
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-xs font-medium text-[#46543e]">Forma de la mesa</span>
+            <span className="block text-xs font-medium text-slate-600">Forma de la mesa</span>
             <div className="flex gap-1.5" role="radiogroup" aria-label="Forma de la mesa">
               {[
                 { shape: "SQUARE" as const, label: "Cuadrada", Icon: Square },
@@ -660,8 +660,8 @@ export function FloorAdminInspector({
                     }
                     className={`flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-xs font-semibold transition-colors ${
                       active
-                        ? "border-[#182618] bg-[#182618] text-white"
-                        : "border-stone-200 bg-white text-zinc-700 hover:bg-stone-50"
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <Icon size={13} aria-hidden="true" />
@@ -672,8 +672,8 @@ export function FloorAdminInspector({
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-stone-200 pt-3">
-            <h3 className="text-xs font-bold text-[#182618]">Medidas y posición</h3>
+          <div className="space-y-3 border-t border-slate-200 pt-3">
+            <h3 className="text-xs font-semibold text-slate-900">Medidas y posición</h3>
             <div className="grid grid-cols-2 gap-2.5">
               <LiveNumberInput
                 label="Ancho"
@@ -724,13 +724,13 @@ export function FloorAdminInspector({
           </div>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-stone-200 bg-white px-4 py-3">
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
           <button
             {...transientButtonProps}
             type="button"
             disabled={busy}
             onClick={onRotateSelection}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-zinc-800 hover:bg-stone-50 disabled:opacity-45"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-45"
           >
             <RotateCw size={14} aria-hidden="true" />
             Girar
@@ -807,13 +807,13 @@ export function FloorAdminInspector({
           />
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-stone-200 bg-white px-4 py-3">
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
           <button
             {...transientButtonProps}
             type="button"
             disabled={busy}
             onClick={onRotateSelection}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-zinc-800 hover:bg-stone-50 disabled:opacity-45"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-45"
           >
             <RotateCw size={14} aria-hidden="true" />
             Girar
@@ -854,22 +854,22 @@ export function FloorAdminInspector({
   return (
     <section role="region" aria-label="Inspector del salón" className="flex h-full w-full flex-col bg-white">
       {onCloseMobile && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stone-200 px-3.5 py-2.5 xl:hidden">
-          <span className="min-w-0 truncate text-xs font-semibold text-stone-900">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-2.5 xl:hidden">
+          <span className="min-w-0 truncate text-xs font-semibold text-slate-900">
             Inspector del salón
           </span>
           <button
             {...transientButtonProps}
             type="button"
             onClick={onCloseMobile}
-            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Cerrar
           </button>
         </div>
       )}
-      <div className="shrink-0 border-b border-stone-200 px-3 py-2">
-        <div role="tablist" aria-label="Secciones del panel" className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+      <div className="shrink-0 border-b border-slate-200 px-3 py-2">
+        <div role="tablist" aria-label="Secciones del panel" className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
           {tabs.map((tab) => {
             const selected = activeTab === tab.id;
             return (
@@ -880,8 +880,8 @@ export function FloorAdminInspector({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onTabChange(tab.id)}
-                className={`min-h-8 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3d5934] ${
-                  selected ? "bg-white text-[#182618] shadow-xs" : "text-stone-600 hover:text-zinc-950"
+                className={`min-h-8 rounded-md px-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                  selected ? "bg-white text-slate-950 shadow-2xs" : "text-slate-600 hover:text-slate-950"
                 }`}
               >
                 {tab.label}
@@ -895,9 +895,9 @@ export function FloorAdminInspector({
         {activeTab === "structure" && (
           <div className="space-y-5">
             {!room ? (
-              <div className="rounded-xl border border-stone-200 bg-[#f8faf7] p-4 text-center">
-                <Building2 size={24} className="mx-auto mb-2 text-[#46543e]" aria-hidden="true" />
-                <p className="text-xs font-semibold text-[#182618]">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-center">
+                <Building2 size={24} className="mx-auto mb-2 text-slate-500" aria-hidden="true" />
+                <p className="text-xs font-semibold text-slate-900">
                   {config ? "No hay salones activos todavía" : "Cargando estructura del restaurante…"}
                 </p>
                 {config && (
@@ -906,7 +906,7 @@ export function FloorAdminInspector({
                     type="button"
                     disabled={busy}
                     onClick={onCreateRoom}
-                    className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#182618] px-3 text-xs font-semibold text-white hover:bg-[#2d4628] disabled:opacity-45"
+                    className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-45"
                   >
                     <Plus size={14} aria-hidden="true" />
                     Nuevo salón
@@ -915,30 +915,30 @@ export function FloorAdminInspector({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-3 divide-x divide-stone-200 rounded-xl border border-stone-200 bg-[#f8faf7] py-2.5 text-center">
+                <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/80 py-2.5 text-center">
                   <div>
-                    <span className="block text-[11px] font-medium text-[#46543e]">Sectores</span>
-                    <span className="text-sm font-bold text-zinc-950 tabular-nums">{activeSectors.length}</span>
+                    <span className="block text-[11px] font-medium text-slate-500">Sectores</span>
+                    <span className="text-sm font-bold text-slate-950 tabular-nums">{activeSectors.length}</span>
                   </div>
                   <div>
-                    <span className="block text-[11px] font-medium text-[#46543e]">Mesas fijas</span>
-                    <span className="text-sm font-bold text-zinc-950 tabular-nums">{activeTables.length}</span>
+                    <span className="block text-[11px] font-medium text-slate-500">Mesas fijas</span>
+                    <span className="text-sm font-bold text-slate-950 tabular-nums">{activeTables.length}</span>
                   </div>
                   <div>
-                    <span className="block text-[11px] font-medium text-[#46543e]">Capacidad</span>
-                    <span className="text-sm font-bold text-zinc-950 tabular-nums">{totalCapacity}p</span>
+                    <span className="block text-[11px] font-medium text-slate-500">Capacidad</span>
+                    <span className="text-sm font-bold text-slate-950 tabular-nums">{totalCapacity}p</span>
                   </div>
                 </div>
 
                 <nav aria-label="Sectores del salón" className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-xs font-bold text-[#182618]">Sectores y mesas</h2>
+                    <h2 className="text-xs font-semibold text-slate-900">Sectores y mesas</h2>
                     <button
                       {...transientButtonProps}
                       type="button"
                       disabled={busy}
                       onClick={() => onStartPlacement("sector")}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#2d4628] hover:bg-[#edf2e9] disabled:opacity-45"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-45"
                     >
                       <Plus size={14} aria-hidden="true" />
                       Nuevo sector
@@ -946,7 +946,7 @@ export function FloorAdminInspector({
                   </div>
 
                   {room.locations.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-3 text-xs leading-relaxed text-stone-600">
+                    <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
                       Dibujá tu primer sector con <strong>Agregar sector</strong> para ubicar mesas y configurar su cupo.
                     </p>
                   ) : (
@@ -965,7 +965,7 @@ export function FloorAdminInspector({
                         return (
                           <div
                             key={location.id}
-                            className="space-y-2 rounded-xl border border-stone-200 bg-white p-3"
+                            className="space-y-2 rounded-xl border border-slate-200 bg-white p-3"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <button
@@ -982,9 +982,9 @@ export function FloorAdminInspector({
                                   });
                                 }}
                                 onKeyDown={(event) => handleSectorKeyDown(event, location.id)}
-                                className="flex min-h-8 min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-bold text-[#182618] hover:text-[#3d5934]"
+                                className="flex min-h-8 min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-semibold text-slate-900 hover:text-blue-600"
                               >
-                                <MapPin size={14} className="shrink-0 text-[#3d5934]" aria-hidden="true" />
+                                <MapPin size={14} className="shrink-0 text-slate-500" aria-hidden="true" />
                                 <span className="truncate">
                                   {location.name}
                                   {!location.active && " · Archivado"}
@@ -997,7 +997,7 @@ export function FloorAdminInspector({
                                   aria-label={`Agregar mesa en ${location.name}`}
                                   disabled={busy || atTableLimit || activeTables.length >= 200}
                                   onClick={() => onAddTableInSector(location.id, defaultPreset)}
-                                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-zinc-800 hover:bg-stone-50 disabled:opacity-45"
+                                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
                                 >
                                   <Plus size={13} aria-hidden="true" />
                                   Mesa
@@ -1007,7 +1007,7 @@ export function FloorAdminInspector({
 
                             <p
                               className={`text-[11px] tabular-nums ${
-                                atTableLimit ? "font-semibold text-amber-800" : "text-[#46543e]"
+                                atTableLimit ? "font-semibold text-amber-800" : "text-slate-500"
                               }`}
                             >
                               {quotaParts.join(" · ")}
@@ -1023,10 +1023,10 @@ export function FloorAdminInspector({
                                     disabled={busy}
                                     aria-label={`Editar mesa ${table.label}`}
                                     onClick={() => onSelectTable(table.id)}
-                                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-stone-200 bg-[#f8faf7] px-2 text-xs font-semibold text-zinc-900 hover:border-[#3d5934] hover:bg-[#edf2e9]"
+                                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 px-2 text-xs font-semibold text-slate-900 hover:border-blue-500 hover:bg-blue-50/70"
                                   >
                                     <span>{table.label}</span>
-                                    <span className="text-[11px] font-normal text-stone-500 tabular-nums">
+                                    <span className="text-[11px] font-normal text-slate-500 tabular-nums">
                                       ({table.capacity}p)
                                     </span>
                                   </button>
@@ -1107,8 +1107,8 @@ export function FloorAdminInspector({
                   </section>
                 )}
 
-                <nav aria-label="Elementos del salón" className="space-y-2 border-t border-stone-200 pt-4">
-                  <h2 className="text-xs font-bold text-[#182618]">Elementos del salón</h2>
+                <nav aria-label="Elementos del salón" className="space-y-2 border-t border-slate-200 pt-4">
+                  <h2 className="text-xs font-semibold text-slate-900">Elementos del salón</h2>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
@@ -1123,7 +1123,7 @@ export function FloorAdminInspector({
                         type="button"
                         disabled={busy}
                         onClick={() => onStartPlacement(type)}
-                        className="flex min-h-9 items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-zinc-800 hover:bg-stone-50 disabled:opacity-45"
+                        className="flex min-h-9 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-950 disabled:opacity-45"
                       >
                         <Plus size={13} aria-hidden="true" />
                         {label}
@@ -1139,13 +1139,13 @@ export function FloorAdminInspector({
                           type="button"
                           disabled={busy}
                           onClick={() => onSelectFixture(fixture.id)}
-                          className="flex min-h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-medium text-zinc-800 hover:bg-stone-50"
+                          className="flex min-h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950"
                         >
                           <span className="truncate">
                             {fixture.label ||
                               `${fixture.type === "WALL" ? "Pared" : fixture.type === "BAR" ? "Barra" : "Texto"} ${index + 1}`}
                           </span>
-                          <span className="text-[11px] text-stone-500 tabular-nums">
+                          <span className="text-[11px] text-slate-500 tabular-nums">
                             {fixture.width}×{fixture.height}
                           </span>
                         </button>
@@ -1173,15 +1173,15 @@ export function FloorAdminInspector({
               />
             )}
 
-            <nav aria-label="Salones del restaurante" className="space-y-2 border-t border-stone-200 pt-4">
+            <nav aria-label="Salones del restaurante" className="space-y-2 border-t border-slate-200 pt-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-bold text-[#182618]">Salones del restaurante</h2>
+                <h2 className="text-xs font-semibold text-slate-900">Salones del restaurante</h2>
                 <button
                   {...transientButtonProps}
                   type="button"
                   disabled={!config || busy}
                   onClick={onCreateRoom}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#2d4628] hover:bg-[#edf2e9] disabled:opacity-45"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-45"
                 >
                   <Plus size={14} aria-hidden="true" />
                   Nuevo salón
@@ -1198,15 +1198,15 @@ export function FloorAdminInspector({
                       onClick={() => onSelectRoom(item)}
                       className={`flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition-colors ${
                         room?.id === item.id
-                          ? "bg-[#edf2e9] text-[#182618]"
-                          : "text-zinc-800 hover:bg-stone-50"
+                          ? "bg-slate-100 text-slate-950"
+                          : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
                       <span className="truncate">
                         {item.name}
                         {!item.active && " · Archivado"}
                       </span>
-                      {room?.id === item.id && <Check size={15} className="shrink-0 text-[#3d5934]" aria-hidden="true" />}
+                      {room?.id === item.id && <Check size={15} className="shrink-0 text-slate-900" aria-hidden="true" />}
                     </button>
                     <button
                       {...transientButtonProps}

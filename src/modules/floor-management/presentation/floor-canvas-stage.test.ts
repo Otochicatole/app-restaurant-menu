@@ -294,7 +294,7 @@ describe("floor viewport dragging", () => {
     act(() => { canvas.node.position({ x: 60, y: -40 }); canvas.dragEnd!({ target: canvas.node }); });
     const before = offset();
     const outline = canvas.rects.get("floor-joined-outline-joined")!;
-    expect(outline.width).toBe(212); expect(outline.height).toBe(92); expect(outline.stroke).toBe("#255f46");
+    expect(outline.width).toBe(212); expect(outline.height).toBe(92); expect(outline.stroke).toBe("#2563eb");
     expect(outline.listening).toBe(false);
     expect(canvas.texts.get("floor-joined-label-joined")!.text).toBe("Unidas · M1 + M2");
     expect(canvas.texts.get("floor-joined-label-joined")!.listening).toBe(false);

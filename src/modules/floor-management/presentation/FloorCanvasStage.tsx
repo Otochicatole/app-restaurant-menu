@@ -12,8 +12,8 @@ import { computeTableChairs, type TableChair } from "./floor-table-chairs";
 import { isOccupiedTableState, tableStateVisuals } from "./floor-table-status";
 
 const canvasPaint = {
-  default: { board: "#fffdf7", edge: "#6b7067", grid: "#e7e5dc", sector: "#f1f3eb", sectorSelected: "#e8efe6", sectorEdge: "#8d9a85", sectorSelectedEdge: "#3d5934", sectorInk: "#46543e", wall: "#777c72", bar: "#bca98b", fixtureInk: "#383d34", table: "#e8dfc9", tableSelected: "#d6e8d4", tableUnavailable: "#e8e8e2", tableEdge: "#aaa28d", tableSelectedEdge: "#255f46", tableInk: "#313a2f", joinEdge: "#756b4f" },
-  operational: { board: "#fbfdfe", edge: "#65818e", grid: "#dbe5e9", sector: "#f0f5f7", sectorSelected: "#e6f2f6", sectorEdge: "#79929e", sectorSelectedEdge: "#0e7490", sectorInk: "#4b6470", wall: "#6a7c84", bar: "#adc0c8", fixtureInk: "#173642", table: "#f9fcfd", tableSelected: "#d8ecf2", tableUnavailable: "#e5ecef", tableEdge: "#6b8e9f", tableSelectedEdge: "#155e75", tableInk: "#173642", joinEdge: "#4b6470" },
+  default: { board: "#ffffff", edge: "#cbd5e1", grid: "#e2e8f0", sector: "#f8fafc", sectorSelected: "#eff6ff", sectorEdge: "#94a3b8", sectorSelectedEdge: "#2563eb", sectorInk: "#334155", wall: "#334155", bar: "#e2e8f0", fixtureInk: "#0f172a", table: "#ffffff", tableSelected: "#eff6ff", tableUnavailable: "#f1f5f9", tableEdge: "#94a3b8", tableSelectedEdge: "#2563eb", tableInk: "#0f172a", joinEdge: "#475569" },
+  operational: { board: "#ffffff", edge: "#cbd5e1", grid: "#e2e8f0", sector: "#f8fafc", sectorSelected: "#f0f9ff", sectorEdge: "#cbd5e1", sectorSelectedEdge: "#0284c7", sectorInk: "#475569", wall: "#334155", bar: "#e2e8f0", fixtureInk: "#0f172a", table: "#ffffff", tableSelected: "#e0f2fe", tableUnavailable: "#f1f5f9", tableEdge: "#94a3b8", tableSelectedEdge: "#0284c7", tableInk: "#0f172a", joinEdge: "#475569" },
 };
 type CanvasPaint = (typeof canvasPaint)[keyof typeof canvasPaint];
 type Point = { x: number; y: number };
@@ -452,7 +452,7 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
       onTouchMove={(event) => { const touch = touchGeometry(event); if (touch && pinch.current) { event.evt.preventDefault(); zoomAt(touch.center, pinch.current.zoom * touch.distance / pinch.current.distance, pinch.current.world); } else moveSelection(); }}
       onTouchEnd={() => { pinch.current = null; finishSelection(); }} onTouchCancel={() => { pinch.current = null; cancelSpatialDrag(); selectionGesture.current = null; setMarquee(null); }}>
       <Layer ref={layer} x={offset.x} y={offset.y} scaleX={scale} scaleY={scale}>
-        <Rect x={0} y={0} width={room.width} height={room.height} fill={paint.board} stroke={paint.edge} strokeWidth={5} cornerRadius={3} listening={false} />
+        <Rect x={0} y={0} width={room.width} height={room.height} fill={paint.board} stroke={paint.edge} strokeWidth={2} cornerRadius={12} shadowColor="rgba(15, 23, 42, 0.08)" shadowBlur={24} shadowOffsetY={6} listening={false} />
         {grid && Array.from({ length: Math.floor(room.width / FLOOR_GRID_SIZE) }, (_, index) => <Line key={`x-${index}`} points={[(index + 1) * FLOOR_GRID_SIZE, 0, (index + 1) * FLOOR_GRID_SIZE, room.height]} stroke={paint.grid} strokeWidth={0.7} listening={false} />)}
         {grid && Array.from({ length: Math.floor(room.height / FLOOR_GRID_SIZE) }, (_, index) => <Line key={`y-${index}`} points={[0, (index + 1) * FLOOR_GRID_SIZE, room.width, (index + 1) * FLOOR_GRID_SIZE]} stroke={paint.grid} strokeWidth={0.7} listening={false} />)}
         {(room.locations ?? []).filter((location) => location.active || includeInactive).map((source) => {
@@ -513,7 +513,7 @@ export default function FloorCanvasStage({ room, tables, appearance = "default",
             onDragStart={(event) => { event.cancelBubble = true; applyElementCursor("move"); startSpatialDrag("fixture", fixture, event.target); }}
             onDragMove={(event) => { event.cancelBubble = true; moveSpatialDrag(event.target); }}
             onDragEnd={(event) => { event.cancelBubble = true; applyElementCursor(fixtureCursor); finishSpatialDrag("fixture", fixture.id, event.target); }}>
-            {fixture.type !== "LABEL" && <Rect x={-fixture.width / 2} y={-fixture.height / 2} width={fixture.width} height={fixture.height} fill={fixture.type === "WALL" ? paint.wall : paint.bar} stroke={selected ? paint.tableSelectedEdge : undefined} strokeWidth={3} cornerRadius={fixture.type === "BAR" ? 5 : 0} />}
+            {fixture.type !== "LABEL" && <Rect x={-fixture.width / 2} y={-fixture.height / 2} width={fixture.width} height={fixture.height} fill={fixture.type === "WALL" ? paint.wall : paint.bar} stroke={selected ? paint.tableSelectedEdge : fixture.type === "BAR" ? "#94a3b8" : undefined} strokeWidth={selected ? 2.5 : fixture.type === "BAR" ? 1.5 : 0} cornerRadius={fixture.type === "BAR" ? 8 : 3} />}
             {fixture.type === "LABEL" && selected && <Rect id={`floor-label-selection-${fixture.id}`} x={-fixture.width / 2} y={-fixture.height / 2} width={fixture.width} height={fixture.height} stroke={paint.tableSelectedEdge} strokeWidth={2 / scale} cornerRadius={3} listening={false} />}
             {fixture.label && <Text text={fixture.label} x={-fixture.width / 2} y={-8} width={fixture.width} align="center" fontSize={fixture.type === "LABEL" ? 18 : 13} fill={fixture.type === "WALL" ? "#ffffff" : paint.fixtureInk} fontStyle="bold" />}
           </Group>;
@@ -674,11 +674,11 @@ function Table({ table, chairs, selected, selecting, draggable, hoverCursor, onC
         ? <Circle id={`floor-table-halo-${table.id}`} name="floor-table-halo" radius={table.width / 2 + 2} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} perfectDrawEnabled={false} />
         : <Rect id={`floor-table-halo-${table.id}`} name="floor-table-halo" x={-table.width / 2 - 2} y={-table.height / 2 - 2} width={table.width + 4} height={table.height + 4} cornerRadius={8} stroke="#f97316" strokeWidth={4} opacity={0.25} listening={false} perfectDrawEnabled={false} />
     )}
-    {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={6} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} />}
+    {table.shape === "CIRCLE" ? <Circle id={`floor-table-shape-${table.id}`} radius={table.width / 2} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} shadowColor="rgba(15, 23, 42, 0.10)" shadowBlur={6} shadowOffsetY={2} shadowEnabled={!unavailable} /> : <Rect id={`floor-table-shape-${table.id}`} x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} cornerRadius={9} fill={fill} stroke={stroke} strokeWidth={selected ? 3 : occupied || ready ? 2 : 1.5} shadowColor="rgba(15, 23, 42, 0.10)" shadowBlur={6} shadowOffsetY={2} shadowEnabled={!unavailable} />}
     {isInPrep && (
       table.shape === "CIRCLE"
         ? <Circle id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" radius={Math.max(1, table.width / 2 - 1)} fill="#fb923c" opacity={0.22} listening={false} perfectDrawEnabled={false} />
-        : <Rect id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={5} fill="#fb923c" opacity={0.22} listening={false} perfectDrawEnabled={false} />
+        : <Rect id={`floor-table-pulse-${table.id}`} name="floor-table-pulse" x={-table.width / 2 + 1} y={-table.height / 2 + 1} width={Math.max(1, table.width - 2)} height={Math.max(1, table.height - 2)} cornerRadius={8} fill="#fb923c" opacity={0.22} listening={false} perfectDrawEnabled={false} />
     )}
     <Group rotation={-table.rotation} listening={false}>
       {showThreeLines ? (

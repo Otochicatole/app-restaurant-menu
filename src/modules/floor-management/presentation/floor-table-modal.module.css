@@ -1,15 +1,15 @@
 .modalDialog {
-  --floor-canvas: #eef4f6;
+  --floor-canvas: #f8fafc;
   --floor-surface: #ffffff;
-  --floor-ink: #173642;
-  --floor-muted: #4b6470;
-  --floor-action: #155e75;
-  --floor-action-hover: #0e4d63;
-  --floor-hover: #e6f2f6;
-  --floor-border: #cad9df;
-  --floor-border-hover: #9fb8c3;
-  --floor-focus: #0e7490;
-  --floor-scrollbar: #a5bbc4;
+  --floor-ink: #0f172a;
+  --floor-muted: #475569;
+  --floor-action: #0f172a;
+  --floor-action-hover: #1e293b;
+  --floor-hover: #f1f5f9;
+  --floor-border: #e2e8f0;
+  --floor-border-hover: #cbd5e1;
+  --floor-focus: #0284c7;
+  --floor-scrollbar: #cbd5e1;
 
   padding: 0;
   color: var(--floor-ink);
@@ -36,7 +36,7 @@
 }
 
 .modalDialog::backdrop {
-  background: rgb(16 38 48 / 0.58);
+  background: rgb(15 23 42 / 0.48);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -50,7 +50,7 @@
     margin: auto;
     border-radius: 1rem;
     border: 1px solid var(--floor-border);
-    box-shadow: 0 24px 64px -16px rgb(16 38 48 / 0.34);
+    box-shadow: 0 24px 64px -16px rgb(15 23 42 / 0.24);
   }
 
   .modalDialogCompact {
